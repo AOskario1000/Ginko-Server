@@ -1,0 +1,4186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klasse 6d - Minecraft Server</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Minecraft&display=swap" rel="stylesheet">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4a9eff 0%, #87ceeb 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* ZUGANGSBILDSCHIRM */
+        #access-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        #access-screen.hidden {
+            display: none;
+        }
+
+        .access-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .access-logo {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2rem;
+            font-size: 3rem;
+            box-shadow: 0 10px 30px rgba(76, 175, 80, 0.4);
+        }
+
+        .access-container h1 {
+            font-family: 'Press Start 2P', monospace;
+            color: #4CAF50;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .access-container p {
+            color: #666;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .access-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .access-input {
+            width: 100%;
+            padding: 15px;
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .access-input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
+        }
+
+        .access-button {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .access-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(76, 175, 80, 0.5);
+        }
+
+        .access-error {
+            color: #f44336;
+            font-weight: bold;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .access-error.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        #main-content {
+            display: none;
+        }
+
+        #main-content.visible {
+            display: block;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 3px solid #4CAF50;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-img {
+            width: 60px;
+            height: 60px;
+            background: #4CAF50;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .logo h1 {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 1.5rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.1);
+            font-size: 0.85rem;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            background: #4CAF50;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+        }
+
+        .online-indicator {
+            width: 10px;
+            height: 10px;
+            background: #4CAF50;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .login-btn, .logout-btn {
+            background: #FF6B6B;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .login-btn:hover, .logout-btn:hover {
+            background: #FF5252;
+            transform: translateY(-2px);
+        }
+
+        main {
+            padding: 2rem 0;
+        }
+
+        .section {
+            background: rgba(255, 255, 255, 0.95);
+            margin: 2rem 0;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="10" height="10" fill="rgba(255,255,255,0.1)"/></svg>') repeat;
+            animation: float 10s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(100px); }
+        }
+
+        .hero h2 {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .minecraft-button {
+            display: inline-block;
+            background: #8B4513;
+            color: white;
+            padding: 15px 30px;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 0 5px 0 #654321, 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.2s ease;
+            position: relative;
+            z-index: 1;
+            border: none;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        .minecraft-button:hover {
+            transform: translateY(2px);
+            box-shadow: 0 3px 0 #654321, 0 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .section h3 {
+            font-family: 'Press Start 2P', monospace;
+            color: #4CAF50;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .server-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .info-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 1.5rem;
+            border-radius: 15px;
+            border-left: 5px solid #4CAF50;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .info-card h4 {
+            color: #4CAF50;
+            margin-bottom: 1rem;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 1rem;
+        }
+
+        .rules-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .rules-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .rules-list li::before {
+            content: '⛏️';
+            position: absolute;
+            left: 0;
+            top: 10px;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .gallery-item {
+            aspect-ratio: 1;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            transition: transform 0.3s ease;
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+            position: relative;
+            overflow: hidden;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.05) rotate(2deg);
+        }
+
+        .minecraft-skin {
+            width: 64px;
+            height: 64px;
+            image-rendering: pixelated;
+            border-radius: 5px;
+            background: #f0f0f0;
+            border: 2px solid #333;
+        }
+
+        .gallery-item .username {
+            font-size: 0.7rem;
+            margin-top: 5px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            text-align: center;
+            word-break: break-word;
+        }
+
+        .contact-form, .login-form {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 10px rgba(76, 175, 80, 0.2);
+        }
+
+        .submit-btn {
+            background: #4CAF50;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .submit-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .floating-blocks {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .block {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: rgba(139, 69, 19, 0.3);
+            border-radius: 5px;
+            animation: float-block 15s infinite linear;
+        }
+
+        @keyframes float-block {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .admin-panel {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E8E);
+            color: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .admin-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .messages-list {
+            max-height: 400px;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 1rem;
+        }
+
+        .message-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #FFE082;
+        }
+
+        .news-item {
+            background: linear-gradient(135deg, #2196F3, #64B5F6);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.3);
+        }
+
+        .news-date {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 0.5rem;
+        }
+
+        .news-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .clan-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .clan-card {
+            background: linear-gradient(135deg, #9C27B0, #BA68C8);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(156, 39, 176, 0.3);
+        }
+
+        .clan-leader-controls {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .clan-chat {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .chat-message {
+            background: #E8F5E8;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #4CAF50;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+            margin-top: 1rem;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+        }
+
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload:hover {
+            background: #45a049;
+        }
+
+        .file-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .skin-preview {
+            width: 100px;
+            height: 100px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px auto;
+            border: 2px solid #ddd;
+        }
+
+        .skin-preview canvas {
+            border-radius: 8px;
+        }
+
+        footer {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            text-align: center;
+            padding: 2rem 0;
+            margin-top: 3rem;
+        }
+
+        @media (max-width: 768px) {
+            .hero h2 {
+                font-size: 1.5rem;
+            }
+            
+            .nav-links {
+                gap: 5px;
+                justify-content: center;
+                width: 100%;
+                margin-top: 1rem;
+            }
+            
+            .nav-links a {
+                font-size: 0.75rem;
+                padding: 6px 10px;
+            }
+            
+            .server-info {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            position: relative;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: black;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            background: #ddd;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .editable-rules {
+            background: #f9f9f9;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .editable-rules textarea {
+            width: 100%;
+            min-height: 300px;
+            border: none;
+            background: transparent;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 1rem 0;
+            padding: 1rem;
+            background: #f0f8ff;
+            border-radius: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .user-profile-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 1rem;
+            border-radius: 50%;
+            border: 5px solid white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            overflow: hidden;
+            background: #f0f0f0;
+        }
+
+        .profile-avatar img, .profile-avatar canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .photo-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .photo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+        }
+
+        .photo-info {
+            padding: 1.5rem;
+        }
+
+        .photo-title {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #4CAF50;
+            margin-bottom: 0.5rem;
+        }
+
+        .photo-description {
+            color: #666;
+            margin-bottom: 1rem;
+            line-height: 1.4;
+        }
+
+        .photo-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: #999;
+            border-top: 1px solid #eee;
+            padding-top: 1rem;
+        }
+
+        .photo-username {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .delete-photo-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.3s ease;
+        }
+
+        .delete-photo-btn:hover {
+            background: #d32f2f;
+        }
+
+        .friend-item {
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .friend-item:hover {
+            background: #E8F5E8;
+        }
+
+        .friend-item.active {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .friend-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .friend-avatar img, .friend-avatar canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .friend-request {
+            background: #FFF3E0;
+            border-left: 4px solid #FF9800;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .dm-message {
+            padding: 10px 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+
+        .dm-message.sent {
+            background: #4CAF50;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .dm-message.received {
+            background: #E8F5E8;
+            color: #333;
+        }
+
+        .dm-timestamp {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .add-friend-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .add-friend-btn:hover {
+            background: #45a049;
+        }
+
+        .add-friend-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .remove-friend-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 3px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            margin-left: auto;
+        }
+        
+        .status-card {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            text-align: center;
+        }
+
+        .status-item {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .status-indicator {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            animation: pulse 2s infinite;
+        }
+
+        .status-online {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        .status-offline {
+            background: linear-gradient(135deg, #9E9E9E, #757575);
+            color: white;
+        }
+
+        .status-starting {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+            color: white;
+        }
+
+        .status-error {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+            color: white;
+        }
+
+        .server-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .player-list {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .ip-log-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #2196F3;
+        }
+
+        .ip-log-item.new-ip {
+            border-left-color: #FF9800;
+            animation: highlightNew 2s ease;
+        }
+
+        @keyframes highlightNew {
+            0% { background: rgba(255, 152, 0, 0.3); }
+            100% { background: rgba(255, 255, 255, 0.2); }
+        }
+
+        .ip-banned {
+            border-left-color: #f44336 !important;
+            background: rgba(244, 67, 54, 0.1) !important;
+        }
+
+        .console-line {
+            margin-bottom: 2px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .console-info {
+            color: #0ff;
+        }
+
+        .console-warning {
+            color: #ff0;
+        }
+
+        .console-error {
+            color: #f00;
+        }
+
+        .console-success {
+            color: #0f0;
+        }
+
+        .console-timestamp {
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        #server-console {
+            animation: consoleGlow 2s infinite;
+        }
+
+        @keyframes consoleGlow {
+            0%, 100% { box-shadow: 0 0 5px rgba(0, 255, 0, 0.2); }
+            50% { box-shadow: 0 0 10px rgba(0, 255, 0, 0.4); }
+        }
+
+        #server-console::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        #server-console::-webkit-scrollbar-track {
+            background: #111;
+        }
+
+        #server-console::-webkit-scrollbar-thumb {
+            background: #0f0;
+            border-radius: 5px;
+        }
+
+        #server-console::-webkit-scrollbar-thumb:hover {
+            background: #0c0;
+        }
+        
+        .ip-address {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #FFE082;
+            font-size: 1.1rem;
+        }
+
+        .ip-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .ip-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .ban-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .ban-btn:hover {
+            background: #d32f2f;
+        }
+
+        .unban-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .unban-btn:hover {
+            background: #45a049;
+        }
+
+        .banned-ip-item {
+            background: rgba(244, 67, 54, 0.2);
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .player-item {
+            padding: 8px;
+            background: white;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <!-- Cookie/Datenschutz Banner -->
+    <div id="privacy-banner" style="display: none; position: fixed; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.95); color: white; padding: 1.5rem; z-index: 10000; box-shadow: 0 -5px 20px rgba(0,0,0,0.5);">
+        <div style="max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 300px;">
+                <strong style="font-size: 1.1rem; display: block; margin-bottom: 0.5rem;">🍪 Hinweis zu Daten und Cookies</strong>
+                <p style="margin: 0; font-size: 0.9rem; line-height: 1.4;">
+                    Wir verwenden Cookies und speichern deine IP-Adresse zur Sicherheit und besseren Nutzererfahrung. 
+                    Mit der Nutzung dieser Website stimmst du unserer 
+                    <a href="#" onclick="showPrivacyFromBanner(event)" style="color: #4CAF50; text-decoration: underline;">Datenschutzerklärung</a> zu.
+                </p>
+            </div>
+            <div>
+                <button onclick="acceptPrivacyBanner()" style="background: #4CAF50; color: white; border: none; padding: 12px 30px; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: all 0.3s ease;">
+                    ✓ Verstanden
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ZUGANGSBILDSCHIRM -->
+    <div id="access-screen">
+        <div class="access-container">
+            <div class="access-logo">🔐</div>
+            <h1>KLASSE 6D</h1>
+            <p>Bitte gib das Zugangspasswort ein</p>
+            <div class="access-form">
+                <input 
+                    type="password" 
+                    id="access-password" 
+                    class="access-input" 
+                    placeholder="Passwort eingeben..."
+                    onkeypress="if(event.key==='Enter') verifyAccess()"
+                >
+                <button class="access-button" onclick="verifyAccess()">
+                    🎮 Zugang erhalten
+                </button>
+                <div class="access-error" id="access-error">
+                    ❌ Falsches Passwort! Versuche es erneut.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HAUPTINHALT -->
+    <div id="main-content">
+    <div class="floating-blocks"></div>
+
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <div class="logo-img">6d</div>
+                    <h1>KLASSE 6d</h1>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="#" onclick="showSection('home')" class="active">Start</a></li>
+                    <li><a href="#" onclick="showSection('news')">News</a></li>
+                    <li><a href="#" onclick="showSection('server-info')">Server-Info</a></li>
+                    <li><a href="#" onclick="showSection('gallery')">Spieler</a></li>
+                    <li><a href="#" onclick="showSection('clans')">Clans</a></li>
+                    <li><a href="#" onclick="showSection('global-chat')">Global-Chat</a></li>
+                    <li><a href="#" onclick="showSection('photo-gallery')">Fotogalerie</a></li>
+                    <li id="dm-nav" style="display: none;"><a href="#" onclick="showSection('direct-messages')">Direktnachrichten <span id="unread-badge" style="display: none; background: #f44336; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.7rem; margin-left: 5px;">0</span></a></li>
+                    <li><a href="#" onclick="showSection('contact')">Kontakt</a></li>
+                    <li id="settings-nav" style="display: none;"><a href="#" onclick="showSection('settings')">Einstellungen</a></li>
+                    <li id="admin-nav" style="display: none;"><a href="#" onclick="showSection('admin')">Admin</a></li>
+                </ul>
+                <div class="user-info">
+                    <div class="online-indicator" id="connection-status" style="display: none;"></div>
+                    <span id="user-display">Gast</span>
+                    <button class="login-btn" id="login-btn" onclick="openModal()">Login</button>
+                    <button class="logout-btn" id="logout-btn" onclick="logout()" style="display: none;">Logout</button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Login/Register Modal -->
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div class="tab-buttons">
+                <button class="tab-button active" onclick="showTab('login')">Login</button>
+                <button class="tab-button" onclick="showTab('register')">Registrieren</button>
+            </div>
+            
+            <div id="login-tab" class="tab-content active">
+                <h3>Anmelden</h3>
+                <div class="form-group">
+                    <label for="login-username">Benutzername:</label>
+                    <input type="text" id="login-username" placeholder="Dein Benutzername">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Passwort:</label>
+                    <input type="password" id="login-password" placeholder="Dein Passwort">
+                </div>
+                <button class="submit-btn" onclick="login()">Anmelden</button>
+                <p style="margin-top: 1rem; text-align: center; color: #666; font-size: 0.9rem;">
+                </p>
+            </div>
+            
+            <div id="register-tab" class="tab-content">
+                <h3>Account erstellen</h3>
+                <div class="form-group">
+                    <label for="reg-username">Benutzername:</label>
+                    <input type="text" id="reg-username" placeholder="Wähle einen Benutzernamen">
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Passwort:</label>
+                    <input type="password" id="reg-password" placeholder="Wähle ein Passwort">
+                </div>
+                <div class="form-group">
+                    <label for="reg-minecraft">Minecraft-Name:</label>
+                    <input type="text" id="reg-minecraft" placeholder="Dein Minecraft-Name">
+                </div>
+                <div class="form-group">
+             <label for="reg-skin">
+                Minecraft Skin hochladen (.png, es gehen nur 64x32 Skins
+            <a href="https://mcskins.top/x64-to-x32" target="_blank" rel="noopener noreferrer">hier umwandeln</a> )
+                </label>
+
+                    <div class="file-upload">
+                        <input type="file" id="reg-skin" accept=".png">
+                        📎 Skin-Datei auswählen
+                    </div>
+                    <div class="skin-preview" id="skin-preview">
+                        <span>Skin-Vorschau</span>
+                    </div>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="privacy-checkbox">
+                    <label for="privacy-checkbox">
+                        Ich akzeptiere die <a href="#" onclick="showPrivacyPolicy(event)" style="color: #4CAF50; text-decoration: underline;">Datenschutzerklärung</a>
+                    </label>
+                </div>
+                
+                <button class="submit-btn" onclick="register()">Registrieren</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Privacy Policy Modal -->
+    <div id="privacyModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closePrivacyModal()">&times;</span>
+            <h3>📜 Datenschutzerklärung</h3>
+            <div style="max-height: 60vh; overflow-y: auto; padding: 1rem; line-height: 1.6;">
+                <h4>1. Datenerfassung und Speicherung</h4>
+                <p>Beim Registrieren auf unserer Minecraft-Server-Website erfassen wir folgende Daten:</p>
+                <ul>
+                    <li>Benutzername</li>
+                    <li>Wir benutzen Cookies, damit man sich nicht jedes mal wieder anmelden muss</li>
+                    <li>Passwort (verschlüsselt)</li>
+                    <li>Minecraft-Name</li>
+                    <li>Optional: Minecraft-Skin (Bild-Datei)</li>
+                    <li>Optional: Profilbild und Beschreibung</li>
+                </ul>
+
+                <h4>1.2 Automatische Datenerfassung</h4>
+                <p>Zusätzlich erfassen wir automatisch folgende technische Daten:</p>
+                <ul>
+                    <li>IP-Adresse (zur Sicherheit und Spam-Prävention)</li>
+                    <li>Zeitpunkt des Zugriffs</li>
+                    <li>Browser-Informationen (User-Agent)</li>
+                </ul>
+                <p><strong>Rechtsgrundlage:</strong> Berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO) zur Gewährleistung der IT-Sicherheit und Verhinderung von Missbrauch.</p>
+
+                <h4>2. Verwendung der Daten</h4>
+                <p>Deine Daten werden ausschließlich für folgende Zwecke verwendet:</p>
+                <ul>
+                    <li>Authentifizierung und Login auf der Website</li>
+                    <li>Anzeige deines Profils für andere Spieler der Klasse 6d</li>
+                    <li>Clan-Verwaltung und Chat-Funktionen</li>
+                    <li>Kontaktaufnahme durch Administratoren bei Bedarf</li>
+                </ul>
+
+                <h4>3. Datenspeicherung</h4>
+                <p>Alle Daten werden sicher auf dem Server gespeichert. Die Passwörter werden verschlüsselt und können nicht im Klartext eingesehen werden.</p>
+
+                <h4>4. Zugriff auf Daten</h4>
+                <p>Zugriff auf deine Profildaten haben:</p>
+                <ul>
+                    <li>Du selbst (vollständiger Zugriff)</li>
+                    <li>Andere registrierte Spieler (öffentliche Profilansicht)</li>
+                    <li>Administratoren (vollständiger Zugriff zur Verwaltung)</li>
+                </ul>
+
+                <h4>5. Deine Rechte</h4>
+                <p>Du hast jederzeit das Recht:</p>
+                <ul>
+                    <li>Bestimmte Daten einzusehen und zu bearbeiten (Einstellungen)</li>
+                    <li>Deinen Account zu löschen</li>
+                    <li>Der Datenverarbeitung zu widersprechen (Account löschen)</li>
+                </ul>
+
+                <h4>5.5 IP-Adressen und Sicherheit</h4>
+                <p>Wir speichern IP-Adressen zu folgenden Zwecken:</p>
+                <ul>
+                    <li>Schutz vor unbefugtem Zugriff und Cyberangriffen</li>
+                    <li>Verhinderung von Spam und Missbrauch</li>
+                    <li>Durchsetzung unserer Nutzungsbedingungen</li>
+                </ul>
+                <p>IP-Adressen werden für maximal 90 Tage gespeichert und danach automatisch gelöscht, sofern kein berechtigtes Interesse an längerer Speicherung besteht (z.B. bei Sicherheitsvorfällen).</p>
+                <p><strong>IP-Bans:</strong> Bei Verstößen gegen unsere Nutzungsbedingungen können IP-Adressen dauerhaft gesperrt werden.</p>
+                
+                <h4>6. Sicherheit</h4>
+                <p>Wir schützen deine Daten durch:</p>
+                <ul>
+                    <li>Verschlüsselte Passwortspeicherung (bcrypt)</li>
+                    <li>Passwort für Zugriff der richtigen Seite</li>
+                </ul>
+
+                <h4>7. Verantwortlicher</h4>
+                <p><strong>Verantwortlich für diese Website:</strong><br>
+                Klasse 6d Minecraft-Server<br>
+                Kontakt über die Kontaktseite oder Admin</p>
+                
+                <h4>8. Deine Rechte</h4>
+                <p>Du hast nach der DSGVO folgende Rechte:</p>
+                <ul>
+                    <li><strong>Auskunftsrecht:</strong> Du kannst Auskunft über deine gespeicherten Daten verlangen</li>
+                    <li><strong>Berichtigungsrecht:</strong> Du kannst falsche Daten korrigieren lassen</li>
+                    <li><strong>Löschungsrecht:</strong> Du kannst die Löschung deiner Daten verlangen</li>
+                    <li><strong>Widerspruchsrecht:</strong> Du kannst der Datenverarbeitung widersprechen</li>
+                    <li><strong>Datenübertragbarkeit:</strong> Du kannst deine Daten in einem gängigen Format erhalten</li>
+                </ul>
+                <p>Kontaktiere einen Administrator über die Kontaktseite, um diese Rechte auszuüben.</p>
+
+                <h4>9. Kontakt</h4>
+                <p>Bei Fragen zum Datenschutz wende dich bitte an einen Administrator über die Kontaktseite.</p>
+
+                <p style="margin-top: 2rem; font-weight: bold;">Stand: Oktober 2025</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clan Edit Modal -->
+    <div id="editClanModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditClanModal()">&times;</span>
+            <h3>Clan bearbeiten</h3>
+            <div class="form-group">
+                <label for="edit-clan-description">Beschreibung:</label>
+                <textarea id="edit-clan-description" rows="4" placeholder="Clan-Beschreibung..."></textarea>
+            </div>
+            <button class="submit-btn" onclick="saveClanChanges()">Änderungen speichern</button>
+        </div>
+    </div>
+
+    <!-- User Profile Modal -->
+    <div id="userProfileModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeUserProfileModal()">&times;</span>
+            <div id="profile-content"></div>
+        </div>
+    </div>
+
+    <main class="container">
+        <section id="home" class="section active">
+            <div class="hero">
+                <h2>Willkommen auf dem Minecraft-Server der 6d!</h2>
+                <p>Tauche ein in unsere kreative Welt voller Abenteuer und Spaß!</p>
+                <a href="#" onclick="showSection('server-info')" class="minecraft-button">Server beitreten</a>
+            </div>
+
+            <!-- Server Status Widget -->
+            <div id="server-status-widget" style="background: white; border-radius: 20px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+                <h3 style="color: #4CAF50; text-align: center; margin-bottom: 1.5rem;">🎮 Server-Status</h3>
+                <div id="server-status-content" class="loading">Lade Server-Status...</div>
+            </div>
+            
+            <div style="text-align: center; padding: 2rem;">
+                <h3>🎮 Was dich erwartet</h3>
+                <div class="server-info">
+                    <div class="info-card">
+                        <h4>🗿️ Bauen & Kreativität</h4>
+                        <p>Erschaffe beeindruckende Bauwerke zusammen mit deinen Klassenkameraden. Von mittelalterlichen Burgen bis zu futuristischen Städten!</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>⚔️ Gemeinsame Abenteuer</h4>
+                        <p>Erkunde gefährliche Höhlen, kämpfe gegen Monster und entdecke versteckte Schätze. Teamwork macht stark!</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>🎉 Clan-System</h4>
+                        <p>Gründe deinen eigenen Clan oder tritt einem bei! Organisiere Events und chatte in Echtzeit mit deinen Clan-Mitgliedern.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="news" class="section">
+            <h3>📰 Neuigkeiten</h3>
+            <div id="news-container">
+                <div class="loading">Lade Neuigkeiten...</div>
+            </div>
+        </section>
+
+        <section id="server-info" class="section">
+            <h3>📋 Server-Informationen</h3>
+            <div class="server-info">
+                <div class="info-card">
+                    <h4>🌐 Verbindungsdaten</h4>
+                    <p><strong>Server-IP:</strong> <span id="server-ip">klasse6d.minecraft-server.de</span></p>
+                    <p><strong>Port:</strong> 53782</p>
+                    <p><strong>Version:</strong> <span id="server-version">1.20.4</span></p>
+                    <p><strong>Spielmodus:</strong> <span id="server-mode">Survival & Creative</span></p>
+                </div>
+                <div class="info-card">
+                    <h4>⏰ Online-Zeiten</h4>
+                    <p><strong>Montag - Sonntag:</strong> Wenn er mal nicht an ist, kannst du joinen und er startet automatisch</p>
+                    <p><em>* Server ist nur für Schüler der Klasse 6d zugänglich</em></p>
+                </div>
+            </div>
+            
+            <div class="info-card" style="margin-top: 2rem;">
+                <h4>📜 Server-Regeln</h4>
+                <ul class="rules-list" id="rules-list"></ul>
+            </div>
+        </section>
+
+        <section id="gallery" class="section">
+            <h3>👥 Unsere Spieler</h3>
+            <p style="text-align: center; margin-bottom: 2rem;">Hier siehst du die Minecraft-Skins unserer registrierten Spieler! Klicke auf einen Spieler, um sein Profil zu sehen.</p>
+            
+            <div class="gallery" id="players-gallery">
+                <div class="loading">Lade Spieler...</div>
+            </div>
+        </section>
+
+        <section id="clans" class="section">
+            <h3>⚔️ Clan-System</h3>
+            <div id="clan-logged-out" style="text-align: center; padding: 2rem;">
+                <p>Du musst angemeldet sein, um Clans zu sehen oder zu erstellen.</p>
+                <button class="minecraft-button" onclick="openModal()">Jetzt anmelden</button>
+            </div>
+            
+            <div id="clan-logged-in" style="display: none;">
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <button class="minecraft-button" onclick="showCreateClan()">Neuen Clan erstellen</button>
+                </div>
+                
+                <div id="create-clan-form" style="display: none; background: #f0f8ff; padding: 2rem; border-radius: 15px; margin-bottom: 2rem;">
+                    <h4>Neuen Clan erstellen</h4>
+                    <div class="form-group">
+                        <label for="clan-name">Clan-Name:</label>
+                        <input type="text" id="clan-name" placeholder="Wähle einen coolen Clan-Namen">
+                    </div>
+                    <div class="form-group">
+                        <label for="clan-description">Beschreibung:</label>
+                        <textarea id="clan-description" rows="3" placeholder="Beschreibe deinen Clan..."></textarea>
+                    </div>
+                    <button class="submit-btn" onclick="createClan()">Clan erstellen</button>
+                    <button class="minecraft-button" onclick="hideCreateClan()" style="margin-left: 10px; background: #ccc;">Abbrechen</button>
+                </div>
+                
+                <div class="clan-grid" id="clans-list"></div>
+                
+                <div id="clan-chat-section" style="display: none;">
+                    <h4>🗨️ Clan-Chat (für jeden einsehbar, wenn er den Clan betritt): <span id="chat-clan-name"></span></h4>
+                    <div class="clan-chat" id="clan-chat"></div>
+                    <div class="chat-input">
+                        <input type="text" id="chat-message" placeholder="Schreibe eine Nachricht..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+                        <button class="minecraft-button" onclick="sendChatMessage()">Senden</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="global-chat" class="section">
+            <h3>💬 Global-Chat</h3>
+            <div id="global-chat-logged-out" style="text-align: center; padding: 2rem;">
+                <p>Du musst angemeldet sein, um im Global-Chat zu schreiben.</p>
+                <button class="minecraft-button" onclick="openModal()">Jetzt anmelden</button>
+            </div>
+            
+            <div id="global-chat-logged-in" style="display: none;">
+                <div style="background: linear-gradient(135deg, #4CAF50, #45a049); color: white; padding: 1.5rem; border-radius: 15px; margin-bottom: 1.5rem; text-align: center;">
+                    <h4>🌍 Willkommen im Global-Chat!</h4>
+                    <p>Hier können alle registrierten Spieler miteinander chatten. Sei freundlich und respektvoll! 😊</p>
+                </div>
+                
+                <div class="clan-chat" id="global-chat-messages" style="max-height: 500px;">
+                    <div class="loading">Lade Chat...</div>
+                </div>
+                
+                <div class="chat-input">
+                    <input type="text" id="global-chat-input" placeholder="Schreibe eine Nachricht..." onkeypress="if(event.key==='Enter') sendGlobalChatMessage()" maxlength="500">
+                    <button class="minecraft-button" onclick="sendGlobalChatMessage()">Senden</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="photo-gallery" class="section">
+            <h3>📸 Fotogalerie</h3>
+            
+            <div id="gallery-logged-out" style="text-align: center; padding: 2rem;">
+                <p>Du musst angemeldet sein, um Fotos hochzuladen.</p>
+                <button class="minecraft-button" onclick="openModal()">Jetzt anmelden</button>
+            </div>
+            
+            <div id="gallery-logged-in" style="display: none;">
+                <div style="background: linear-gradient(135deg, #FF6B6B, #FF8E8E); color: white; padding: 1.5rem; border-radius: 15px; margin-bottom: 1.5rem; text-align: center;">
+                    <h4>📷 Teile deine Minecraft-Momente!</h4>
+                    <p>Screenshots, Bauwerke, lustige Situationen - zeig uns deine besten Bilder! 🎮</p>
+                    <button class="minecraft-button" onclick="showUploadForm()" style="margin-top: 10px;">📤 Foto hochladen</button>
+                </div>
+                
+                <div id="upload-form" style="display: none; background: #f0f8ff; padding: 2rem; border-radius: 15px; margin-bottom: 2rem;">
+                    <h4>Neues Foto hochladen</h4>
+                    <form id="gallery-upload-form" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="gallery-title">Titel:</label>
+                            <input type="text" id="gallery-title" placeholder="Gib deinem Foto einen Titel..." required>
+                        </div>
+                        <div class="form-group">
+                            <label for="gallery-description">Beschreibung (optional):</label>
+                            <textarea id="gallery-description" rows="3" placeholder="Erzähl etwas über dein Foto..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="gallery-image">Bild auswählen (.jpg, .png):</label>
+                            <div class="file-upload">
+                                <input type="file" id="gallery-image" accept=".jpg,.jpeg,.png" required>
+                                📷 Bild-Datei auswählen
+                            </div>
+                        </div>
+                        <button type="submit" class="submit-btn">Hochladen</button>
+                        <button type="button" class="minecraft-button" onclick="hideUploadForm()" style="margin-left: 10px; background: #ccc;">Abbrechen</button>
+                    </form>
+                </div>
+                
+                <div id="gallery-grid" class="loading">Lade Galerie...</div>
+            </div>
+        </section>
+
+        <section id="direct-messages" class="section">
+            <h3>💌 Direktnachrichten</h3>
+            
+            <div style="display: grid; grid-template-columns: 300px 1fr; gap: 2rem; min-height: 500px;">
+                <!-- Freundesliste -->
+                <div style="background: white; border-radius: 15px; padding: 1.5rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    <h4 style="color: #4CAF50; margin-bottom: 1rem;">👥 Freunde</h4>
+                    
+                    <div id="friend-requests" style="margin-bottom: 1rem;"></div>
+                    
+                    <div id="friends-list" style="max-height: 400px; overflow-y: auto;">
+                        <div class="loading">Lade Freunde...</div>
+                    </div>
+                </div>
+                
+                <!-- Chat-Bereich -->
+                <div style="background: white; border-radius: 15px; padding: 1.5rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: flex; flex-direction: column;">
+                    <div id="dm-placeholder" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #999;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 4rem; margin-bottom: 1rem;">💬</div>
+                            <p>Wähle einen Freund aus, um zu chatten</p>
+                        </div>
+                    </div>
+                    
+                    <div id="dm-chat-area" style="display: none; flex: 1; flex-direction: column;">
+                        <div id="dm-chat-header" style="border-bottom: 2px solid #4CAF50; padding-bottom: 1rem; margin-bottom: 1rem;">
+                            <h4 style="color: #4CAF50; margin: 0;">Chat mit <span id="dm-current-friend"></span></h4>
+                        </div>
+                        
+                        <div id="dm-messages" style="flex: 1; overflow-y: auto; max-height: 400px; margin-bottom: 1rem; background: #f9f9f9; border-radius: 10px; padding: 1rem;">
+                            <div class="loading">Lade Nachrichten...</div>
+                        </div>
+                        
+                        <div class="chat-input">
+                            <input type="text" id="dm-input" placeholder="Schreibe eine Nachricht..." onkeypress="if(event.key==='Enter') sendDirectMessage()" maxlength="1000">
+                            <button class="minecraft-button" onclick="sendDirectMessage()">Senden</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="contact" class="section">
+            <h3>📬 Kontakt & Vorschläge</h3>
+            <p style="text-align: center; margin-bottom: 2rem;">Hast du Fragen, Ideen oder Vorschläge für unseren Server? Schreib uns gerne!</p>
+            
+            <div class="contact-form">
+                <div class="form-group">
+                    <label for="contact-name">"Dein Name: (oder trage Anonym bei allem ein)"</label>
+                    <input type="text" id="contact-name" placeholder="Wie heißt du?" required>
+                </div>
+                <div class="form-group">
+                    <label for="contact-minecraft-name">Dein Minecraft-Name:</label>
+                    <input type="text" id="contact-minecraft-name" placeholder="Dein Minecraft-Benutzername">
+                </div>
+                <div class="form-group">
+                    <label for="contact-subject">Betreff:</label>
+                    <input type="text" id="contact-subject" placeholder="Worum geht es?" required>
+                </div>
+                <div class="form-group">
+                    <label for="contact-message">Deine Nachricht:</label>
+                    <textarea id="contact-message" rows="6" placeholder="Erzähl uns, was du auf dem Herzen hast..." required></textarea>
+                </div>
+                <button type="submit" class="submit-btn" onclick="submitContactForm()">Nachricht senden 📨</button>
+            </div>
+        </section>
+
+        <section id="settings" class="section">
+            <h3>⚙️ Einstellungen</h3>
+            <div class="user-profile-card">
+                <div class="profile-avatar" id="settings-avatar">
+                    <span style="font-size: 3rem;">👤</span>
+                </div>
+                <h2 id="settings-username">Benutzername</h2>
+                <p id="settings-minecraft">Minecraft: -</p>
+            </div>
+
+            <div class="info-card">
+                <h4>📸 Profilbild</h4>
+                <div class="form-group">
+                    <label for="profile-pic-upload">Profilbild hochladen (.png, .jpg und bitte nur 16:9):</label>
+                    <div class="file-upload">
+                        <input type="file" id="profile-pic-upload" accept=".png,.jpg,.jpeg" onchange="updateProfilePicture(event)">
+                        📷 Bild auswählen
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-card" style="margin-top: 2rem;">
+                <h4>📝 Über mich</h4>
+                <div class="form-group">
+                    <label for="profile-description">Beschreibung:</label>
+                    <textarea id="profile-description" rows="4" placeholder="Erzähl etwas über dich..."></textarea>
+                </div>
+                <button class="submit-btn" onclick="saveProfileSettings()">Änderungen speichern</button>
+            </div>
+
+            <div class="info-card" style="margin-top: 2rem;">
+                <h4>🎨 Lieblings-Block</h4>
+                <div class="form-group">
+                    <label for="favorite-block">Dein Lieblings-Minecraft-Block:</label>
+                    <select id="favorite-block">
+                        <option value="">-- Wähle einen Block --</option>
+                        <option value="🟫 Erde">🟫 Erde</option>
+                        <option value="🪨 Stein">🪨 Stein</option>
+                        <option value="🪵 Holz">🪵 Holz</option>
+                        <option value="💎 Diamant">💎 Diamant</option>
+                        <option value="🟦 Wasser">🟦 Wasser</option>
+                        <option value="🟥 Lava">🟥 Lava</option>
+                        <option value="🧱 Ziegel">🧱 Ziegel</option>
+                        <option value="🟩 Gras">🟩 Gras</option>
+                        <option value="❄️ Eis">❄️ Eis</option>
+                        <option value="🟨 Gold">🟨 Gold</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="info-card" style="margin-top: 2rem; background: linear-gradient(135deg, #ff6b6b, #ff8e8e);">
+                <h4 style="color: white;">⚠️ Gefährliche Zone</h4>
+                <button class="minecraft-button" onclick="deleteAccount()" style="background: #d32f2f; width: 100%;">
+                    Account löschen
+                </button>
+            </div>
+        </section>
+
+        <section id="admin" class="section">
+            <div class="admin-panel">
+                <h3>🔧 Admin-Panel</h3>
+                <p>Willkommen im Admin-Bereich! Hier kannst du den Server verwalten.</p>
+                
+                <div class="admin-grid">
+                    <div class="admin-card">
+                        <h4>🌐 Server-Einstellungen</h4>
+                        <div class="form-group">
+                            <label for="admin-ip">Server-IP:</label>
+                            <input type="text" id="admin-ip" value="klasse6d.minecraft-server.de">
+                        </div>
+                        <div class="form-group">
+                            <label for="admin-version">Version:</label>
+                            <input type="text" id="admin-version" value="1.20.4">
+                        </div>
+                        <div class="form-group">
+<div class="form-group">
+                            <label for="admin-mode">Spielmodus:</label>
+                            <select id="admin-mode">
+                                <option value="Survival">Survival</option>
+                                <option value="Creative">Creative</option>
+                                <option value="Survival & Creative" selected>Survival & Creative</option>
+                                <option value="Adventure">Adventure</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="admin-exaroton-token">Exaroton API Token:</label>
+                            <input type="password" id="admin-exaroton-token" placeholder="Dein Exaroton API Token">
+                            <small style="color: rgba(255,255,255,0.7); display: block; margin-top: 5px;">
+                                Token findest du auf <a href="https://exaroton.com/account/" target="_blank" style="color: #FFE082;">exaroton.com/account</a>
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="admin-exaroton-server">Exaroton Server-ID:</label>
+                            <input type="text" id="admin-exaroton-server" placeholder="z.B. AbCdEfGh">
+                            <small style="color: rgba(255,255,255,0.7); display: block; margin-top: 5px;">
+                                Die Server-ID findest du in der Exaroton URL
+                            </small>
+                        </div>
+                        <button class="submit-btn" onclick="updateServerSettings()">Einstellungen speichern</button>
+                        <button class="minecraft-button" onclick="testExarotonConnection()" style="background: #2196F3; margin-top: 10px;">🔗 Verbindung testen</button>
+                    </div>
+                    
+                    <div class="admin-card">
+                        <h4>👥 Benutzer-Verwaltung</h4>
+                        <p>Registrierte Benutzer: <span id="user-count">0</span></p>
+                        <div id="users-list" style="max-height: 200px; overflow-y: auto; background: rgba(255,255,255,0.1); border-radius: 10px; padding: 1rem; margin-top: 1rem;"></div>
+                    </div>
+                </div>
+                
+                <div class="admin-grid" style="margin-top: 2rem;">
+                    <div class="admin-card">
+                        <h4>📰 Neuigkeiten verwalten</h4>
+                        <div class="form-group">
+                            <label for="news-title">Titel:</label>
+                            <input type="text" id="news-title" placeholder="Nachrichtentitel...">
+                        </div>
+                        <div class="form-group">
+                            <label for="news-content">Inhalt:</label>
+                            <textarea id="news-content" rows="4" placeholder="Nachrichteninhalt..."></textarea>
+                        </div>
+                        <button class="submit-btn" onclick="postNews()">Neuigkeit posten</button>
+                        <button class="minecraft-button" onclick="clearAllNews()" style="background: #f44336; margin-top: 10px;">Alle News löschen</button>
+                    </div>
+                    
+                    <div class="admin-card">
+                        <h4>📜 Regeln bearbeiten</h4>
+                        <div class="editable-rules">
+                            <textarea id="rules-editor" placeholder="Gib hier die Regeln ein, eine pro Zeile..."></textarea>
+                        </div>
+                        <button class="submit-btn" onclick="updateRules()">Regeln speichern</button>
+                    </div>
+                </div>
+                
+                <div class="admin-card" style="margin-top: 2rem;">
+                    <h4>🖥️ Server-Konsole</h4>
+                    <p style="margin-bottom: 1rem; color: rgba(255,255,255,0.9);">
+                        Live-Konsole des Minecraft-Servers
+                    </p>
+                    
+                    <div style="background: #000; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; font-family: 'Courier New', monospace; color: #0f0; min-height: 400px; max-height: 500px; overflow-y: auto;" id="server-console">
+                        <div style="color: #999;">Lade Konsole...</div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                        <input 
+                            type="text" 
+                            id="console-command" 
+                            placeholder="Befehl eingeben (z.B. 'say Hallo')" 
+                            style="flex: 1; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.3); color: white; padding: 10px; border-radius: 5px; font-family: 'Courier New', monospace;"
+                            onkeypress="if(event.key==='Enter') sendConsoleCommand()"
+                        >
+                        <button class="minecraft-button" onclick="sendConsoleCommand()" style="background: #4CAF50;">📤 Senden</button>
+                        <button class="minecraft-button" onclick="refreshConsole()" style="background: #2196F3;">🔄 Aktualisieren</button>
+                        <button class="minecraft-button" onclick="clearConsoleView()" style="background: #FF9800;">🗑️ Leeren</button>
+                    </div>
+                    
+                    <div style="margin-top: 1rem; font-size: 0.85rem; color: rgba(255,255,255,0.7);">
+                        <strong>💡 Tipps:</strong>
+                        <ul style="margin: 5px 0 0 20px;">
+                            <li>Befehle ohne "/" eingeben (z.B. "say Hallo" statt "/say Hallo")</li>
+                            <li>Nur wenn Server online ist</li>
+                            <li>Beispiele: "list", "time set day", "weather clear", "gamemode creative @a"</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="admin-card" style="margin-top: 2rem;">
+                    <h4>🛡️ IP-Verwaltung & Sicherheit</h4>
+                    <p style="margin-bottom: 1rem; color: rgba(255,255,255,0.9);">
+                        Überwache Zugriffe und banne verdächtige IP-Adressen
+                    </p>
+                    
+                    <div style="display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap;">
+                        <button class="submit-btn" onclick="loadIPLog()">🔄 IP-Log aktualisieren</button>
+                        <button class="minecraft-button" onclick="loadMinecraftBans()" style="background: #2196F3;">⚔️ Minecraft-Bans anzeigen</button>
+                        <button class="minecraft-button" onclick="testMinecraftCommand()" style="background: #9C27B0;">🧪 Befehl testen</button>
+                        <button class="minecraft-button" onclick="clearIPLog()" style="background: #FF9800;">🗑️ Log leeren</button>
+                    </div>
+                    
+                    <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 10px; margin-bottom: 1rem;">
+                        <strong style="color: #f44336;">🚫 Gebannte IPs (<span id="banned-count">0</span>):</strong>
+                        <div id="banned-ips-list" style="margin-top: 10px; max-height: 150px; overflow-y: auto;">
+                            <p style="text-align: center; color: rgba(255,255,255,0.7);">Noch keine IPs gebannt</p>
+                        </div>
+                    </div>
+                    
+                    <div class="messages-list" id="ip-log-list" style="max-height: 400px;">
+                        <p style="text-align: center; color: rgba(255,255,255,0.7);">Lade IP-Log...</p>
+                    </div>
+                </div>
+                
+                <div class="admin-card" style="margin-top: 2rem;">
+                    <h4>📧 Kontakt-Nachrichten</h4>
+                    <div class="messages-list" id="admin-messages">
+                        <p style="text-align: center; color: rgba(255,255,255,0.7);">Lade Nachrichten...</p>
+                    </div>
+                    <button class="submit-btn" onclick="clearMessages()" style="margin-top: 1rem;">Alle Nachrichten löschen</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+        <p>© 2025 Klasse 6d Minecraft Server | Erstellt mit ❤️ und Ki für unsere Klassengemeinschaft | <a href="#" onclick="openPrivacyPolicy(event)" style="color: #4CAF50; text-decoration: underline;">Datenschutzerklärung</a></p>
+            <p>🎮 Viel Spaß beim Spielen! 🎮</p>
+        </div>
+    </footer>
+    </div>
+    <!-- ENDE HAUPTINHALT -->
+
+    <script>
+        let hasAccess = false;
+        let currentUser = null;
+        let socket = null;
+        let serverData = {
+            users: [],
+            clans: [],
+            news: [],
+            serverRules: [],
+            serverSettings: {}
+        };
+        let currentClanChat = null;
+        let editingClan = null;
+
+        // Zugangspasswort prüfen
+        async function verifyAccess() {
+            const password = document.getElementById('access-password').value;
+            const errorDiv = document.getElementById('access-error');
+            
+            if (!password) {
+                errorDiv.textContent = '⚠️ Bitte gib ein Passwort ein!';
+                errorDiv.classList.add('show');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/verify-access', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    hasAccess = true;
+                    document.getElementById('access-screen').classList.add('hidden');
+                    document.getElementById('main-content').classList.add('visible');
+                    await initializeApp();
+                } else {
+                    errorDiv.textContent = '❌ Falsches Passwort! Versuche es erneut.';
+                    errorDiv.classList.add('show');
+                    document.getElementById('access-password').value = '';
+                    document.getElementById('access-password').focus();
+                    
+                    setTimeout(() => {
+                        errorDiv.classList.remove('show');
+                    }, 3000);
+                }
+            } catch (error) {
+                console.error('Fehler beim Zugang:', error);
+                errorDiv.textContent = '❌ Verbindungsfehler! Bitte versuche es später erneut.';
+                errorDiv.classList.add('show');
+            }
+        }
+
+        // App initialisieren nach erfolgreichem Zugang
+        async function initializeApp() {
+            connectSocket();
+            await checkSession();
+            await loadServerData();
+            createFloatingBlocks();
+            updateUI();
+            startServerStatusUpdates();
+        }
+
+        // Beim Laden prüfen ob bereits Zugang gewährt
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Datenschutz-Banner prüfen
+            const privacyAccepted = localStorage.getItem('privacy-accepted');
+            if (!privacyAccepted) {
+                document.getElementById('privacy-banner').style.display = 'block';
+            }
+            try {
+                const response = await fetch('/api/check-access');
+                const data = await response.json();
+                
+                if (data.hasAccess) {
+                    hasAccess = true;
+                    document.getElementById('access-screen').classList.add('hidden');
+                    document.getElementById('main-content').classList.add('visible');
+                    await initializeApp();
+                } else {
+                    // Focus auf Passwort-Feld
+                    document.getElementById('access-password').focus();
+                }
+            } catch (error) {
+                console.error('Fehler beim Zugangscheck:', error);
+            }
+        });
+
+        // Socket.io Verbindung
+        function connectSocket() {
+            socket = io();
+            
+            socket.on('connect', () => {
+                console.log('✅ Mit Server verbunden');
+                document.getElementById('connection-status').style.display = 'block';
+                if (currentUser) {
+                    socket.emit('authenticate');
+                }
+            });
+            
+            socket.on('disconnect', () => {
+                console.log('❌ Verbindung getrennt');
+                document.getElementById('connection-status').style.display = 'none';
+            });
+            
+            socket.on('authenticated', (data) => {
+                console.log('✅ Authentifiziert als:', data.user.username);
+            });
+            
+            socket.on('chat_history', (messages) => {
+                updateChatDisplay(messages);
+            });
+            
+            socket.on('new_message', (message) => {
+                addMessageToChat(message);
+            });
+
+            socket.on('global_chat_history', (messages) => {
+                updateGlobalChatDisplay(messages);
+            });
+            
+            socket.on('new_global_message', (message) => {
+                addGlobalMessageToChat(message);
+            });
+
+            socket.on('new_dm', async (message) => {
+                // Wenn Chat geöffnet ist, aktualisieren
+                if (currentChatFriend && (message.from === currentChatFriend || message.to === currentChatFriend)) {
+                    await loadMessages(currentChatFriend, true);
+                }
+                
+                // Badge aktualisieren
+                await updateUnreadBadge();
+            });
+            
+            socket.emit('subscribe_dms');
+        }
+
+        // API Calls
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            if (!hasAccess && endpoint !== '/api/verify-access' && endpoint !== '/api/check-access') {
+                throw new Error('Kein Zugriff');
+            }
+            
+            try {
+                const options = {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+                
+                if (body) {
+                    options.body = JSON.stringify(body);
+                }
+                
+                const response = await fetch(endpoint, options);
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    // IP-Ban Check
+                    if (data.banned) {
+                        window.location.reload();
+                    }
+                    throw new Error(data.message || 'API Fehler');
+                }
+                
+                return data;
+            } catch (error) {
+                console.error('API Error:', error);
+                throw error;
+            }
+        }
+
+        // Server-Konsole Funktionen
+        let consoleRefreshInterval = null;
+        let consoleHistory = [];
+
+        async function loadServerConsole() {
+            try {
+                const data = await apiCall('/api/server/console');
+                
+                if (data.success && data.logs) {
+                    displayConsoleLogs(data.logs);
+                } else {
+                    document.getElementById('server-console').innerHTML = `
+                        <div style="color: #ff0;">⚠️ ${data.message || 'Keine Logs verfügbar'}</div>
+                        <div style="color: #999; margin-top: 10px;">Server muss online sein, um Logs zu sehen.</div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Fehler beim Laden der Konsole:', error);
+                document.getElementById('server-console').innerHTML = `
+                    <div style="color: #f00;">❌ Fehler beim Laden der Konsole</div>
+                    <div style="color: #999; margin-top: 5px;">${error.message}</div>
+                `;
+            }
+        }
+
+        function displayConsoleLogs(logs) {
+            const container = document.getElementById('server-console');
+            
+            if (!logs || logs.trim() === '') {
+                container.innerHTML = '<div style="color: #999;">📋 Konsole ist leer.</div>';
+                return;
+            }
+            
+            // Logs in Zeilen aufteilen
+            const lines = logs.split('\n').filter(line => line.trim() !== '');
+            
+            // Nur die letzten 100 Zeilen anzeigen
+            const displayLines = lines.slice(-100);
+            
+            container.innerHTML = displayLines.map(line => {
+                let className = 'console-line';
+                let lineContent = escapeHtml(line);
+                
+                // Färbung basierend auf Inhalt
+                if (line.includes('[INFO]') || line.includes('INFO:')) {
+                    className += ' console-info';
+                } else if (line.includes('[WARN]') || line.includes('WARN:')) {
+                    className += ' console-warning';
+                } else if (line.includes('[ERROR]') || line.includes('ERROR:') || line.includes('[SEVERE]')) {
+                    className += ' console-error';
+                } else if (line.includes('Done (') || line.includes('joined the game') || line.includes('left the game')) {
+                    className += ' console-success';
+                }
+                
+                return `<div class="${className}">${lineContent}</div>`;
+            }).join('');
+            
+            // Auto-scroll nach unten
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendConsoleCommand() {
+            const input = document.getElementById('console-command');
+            const command = input.value.trim();
+            
+            if (!command) {
+                alert('Bitte einen Befehl eingeben!');
+                return;
+            }
+            
+            try {
+                const data = await apiCall('/api/server/command', 'POST', { command });
+                
+                if (data.success) {
+                    // Befehl zur Historie hinzufügen
+                    const container = document.getElementById('server-console');
+                    const timestamp = new Date().toLocaleTimeString('de-DE');
+                    
+                    container.innerHTML += `
+                        <div class="console-line console-success">
+                            <span class="console-timestamp">[${timestamp}]</span> > ${escapeHtml(command)}
+                        </div>
+                    `;
+                    
+                    input.value = '';
+                    container.scrollTop = container.scrollHeight;
+                    
+                    // Nach 2 Sekunden Konsole aktualisieren um Antwort zu sehen
+                    setTimeout(loadServerConsole, 2000);
+                } else {
+                    alert(data.message || 'Fehler beim Senden des Befehls!');
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Senden des Befehls!');
+            }
+        }
+
+        function refreshConsole() {
+            loadServerConsole();
+        }
+
+        function clearConsoleView() {
+            if (confirm('Konsolen-Ansicht leeren? (Logs auf dem Server bleiben erhalten)')) {
+                document.getElementById('server-console').innerHTML = '<div style="color: #999;">Konsole geleert. Klicke "Aktualisieren" um Logs neu zu laden.</div>';
+            }
+        }
+
+        // Auto-refresh der Konsole alle 10 Sekunden (nur wenn Admin-Panel offen)
+        function startConsoleAutoRefresh() {
+            if (consoleRefreshInterval) clearInterval(consoleRefreshInterval);
+            
+            consoleRefreshInterval = setInterval(() => {
+                const adminSection = document.getElementById('admin');
+                if (adminSection.classList.contains('active')) {
+                    loadServerConsole();
+                }
+            }, 10000); // Alle 10 Sekunden
+        }
+
+        // Stop auto-refresh beim Verlassen des Admin-Panels
+        function stopConsoleAutoRefresh() {
+            if (consoleRefreshInterval) {
+                clearInterval(consoleRefreshInterval);
+                consoleRefreshInterval = null;
+            }
+        }
+        
+        // IP-Ban System
+        async function loadIPLog() {
+            try {
+                const data = await apiCall('/api/admin/ip-log');
+                displayIPLog(data.ipLog, data.bannedIPs);
+            } catch (error) {
+                console.error('Fehler beim Laden des IP-Logs:', error);
+                document.getElementById('ip-log-list').innerHTML = '<p style="text-align: center; color: #f44336;">Fehler beim Laden</p>';
+            }
+        }
+
+        function displayIPLog(ipLog, bannedIPs) {
+            const container = document.getElementById('ip-log-list');
+            const bannedContainer = document.getElementById('banned-ips-list');
+            
+            // Gebannte IPs anzeigen
+            document.getElementById('banned-count').textContent = bannedIPs.length;
+            
+            if (bannedIPs.length === 0) {
+                bannedContainer.innerHTML = '<p style="text-align: center; color: rgba(255,255,255,0.7);">Noch keine IPs gebannt</p>';
+            } else {
+                bannedContainer.innerHTML = bannedIPs.map(ip => `
+                    <div class="banned-ip-item">
+                        <span class="ip-address">${escapeHtml(ip)}</span>
+                        <button class="unban-btn" onclick="unbanIP('${escapeHtml(ip)}')">✓ Entbannen</button>
+                    </div>
+                `).join('');
+            }
+            
+            // IP-Log anzeigen
+            if (!ipLog || ipLog.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: rgba(255,255,255,0.7);">Noch keine IP-Zugriffe protokolliert</p>';
+                return;
+            }
+            
+            container.innerHTML = ipLog.map(log => {
+                const isBanned = bannedIPs.includes(log.ip);
+                const isNew = (Date.now() - new Date(log.firstSeen).getTime()) < 24 * 60 * 60 * 1000; // Weniger als 24h alt
+                
+                return `
+                    <div class="ip-log-item ${isNew ? 'new-ip' : ''} ${isBanned ? 'ip-banned' : ''}">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <span class="ip-address">${escapeHtml(log.ip)}</span>
+                            ${isNew ? '<span style="background: #FF9800; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem;">🆕 NEU</span>' : ''}
+                            ${isBanned ? '<span style="background: #f44336; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem;">🚫 GEBANNT</span>' : ''}
+                        </div>
+                        
+                        <div class="ip-meta">
+                            <div>
+                                <strong>Erster Zugriff:</strong><br>
+                                ${new Date(log.firstSeen).toLocaleString('de-DE')}
+                            </div>
+                            <div>
+                                <strong>Letzter Zugriff:</strong><br>
+                                ${new Date(log.lastSeen).toLocaleString('de-DE')}
+                            </div>
+                            <div>
+                                <strong>Zugriffe:</strong><br>
+                                ${log.accessCount}
+                            </div>
+                        </div>
+                        
+                        <div style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin-top: 5px; word-break: break-all;">
+                            <strong>Browser:</strong> ${escapeHtml(log.userAgent)}
+                        </div>
+                        
+                        <div class="ip-actions">
+                            ${!isBanned ? 
+                                `<button class="ban-btn" onclick="banIP('${escapeHtml(log.ip)}')">🚫 IP bannen</button>` :
+                                `<button class="unban-btn" onclick="unbanIP('${escapeHtml(log.ip)}')">✓ IP entbannen</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function banIP(ip) {
+            const banInMinecraft = confirm(
+                `IP-Adresse ${ip} bannen?\n\n` +
+                `✅ Website-Zugriff wird blockiert\n\n` +
+                `Auch in Minecraft bannen?\n` +
+                `(OK = Ja, Abbrechen = Nur Website)`
+            );
+            
+            if (banInMinecraft === null) return; // User hat abgebrochen
+            
+            try {
+                const data = await apiCall('/api/admin/ban-ip', 'POST', { 
+                    ip,
+                    banInMinecraft: banInMinecraft
+                });
+                
+                let message = `IP ${ip} wurde auf der Website gebannt! 🚫`;
+                
+                if (data.minecraftBan.attempted) {
+                    if (data.minecraftBan.success) {
+                        message += '\n\n✅ Auch in Minecraft gebannt!';
+                    } else {
+                        message += `\n\n⚠️ Minecraft-Ban fehlgeschlagen: ${data.minecraftBan.error}`;
+                    }
+                }
+                
+                alert(message);
+                await loadIPLog();
+            } catch (error) {
+                alert(error.message || 'Fehler beim Bannen!');
+            }
+        }
+
+        async function unbanIP(ip) {
+            const unbanInMinecraft = confirm(
+                `IP-Adresse ${ip} entbannen?\n\n` +
+                `✅ Website-Zugriff wird wieder erlaubt\n\n` +
+                `Auch in Minecraft entbannen?\n` +
+                `(OK = Ja, Abbrechen = Nur Website)`
+            );
+            
+            if (unbanInMinecraft === null) return; // User hat abgebrochen
+            
+            try {
+                const data = await apiCall('/api/admin/unban-ip', 'POST', { 
+                    ip,
+                    unbanInMinecraft: unbanInMinecraft
+                });
+                
+                let message = `IP ${ip} wurde auf der Website entbannt! ✅`;
+                
+                if (data.minecraftUnban.attempted) {
+                    if (data.minecraftUnban.success) {
+                        message += '\n\n✅ Auch in Minecraft entbannt!';
+                    } else {
+                        message += `\n\n⚠️ Minecraft-Unban fehlgeschlagen: ${data.minecraftUnban.error}`;
+                    }
+                }
+                
+                alert(message);
+                await loadIPLog();
+            } catch (error) {
+                alert(error.message || 'Fehler beim Entbannen!');
+            }
+        }
+
+        async function clearIPLog() {
+            if (!confirm('IP-Log wirklich komplett löschen?\n\nGebannte IPs bleiben erhalten!')) {
+                return;
+            }
+            
+            try {
+                await apiCall('/api/admin/clear-ip-log', 'DELETE');
+                alert('IP-Log wurde gelöscht! 🗑️');
+                await loadIPLog();
+            } catch (error) {
+                alert(error.message || 'Fehler beim Löschen!');
+            }
+        }
+
+        async function loadMinecraftBans() {
+            try {
+                const data = await apiCall('/api/minecraft/bans');
+                
+                if (data.success) {
+                    // Zeige Logs in einem Modal oder Alert
+                    const logs = data.logs;
+                    const ipPattern = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+                    const ips = logs.match(ipPattern) || [];
+                    
+                    if (ips.length === 0) {
+                        alert('📋 Minecraft Ban-Liste:\n\nKeine IP-Bans gefunden!');
+                    } else {
+                        alert(`📋 Minecraft Ban-Liste:\n\n${ips.join('\n')}\n\nInsgesamt: ${ips.length} gebannte IPs`);
+                    }
+                } else {
+                    alert(`⚠️ ${data.message}`);
+                }
+            } catch (error) {
+                alert('Fehler beim Laden der Minecraft-Bans: ' + error.message);
+            }
+        }
+
+        // DEBUG: Test Minecraft Command
+        async function testMinecraftCommand() {
+            const command = prompt('Gib einen Minecraft-Befehl ein (z.B. "say Test"):', 'say Hallo von der Website!');
+            
+            if (!command) return;
+            
+            try {
+                const data = await apiCall('/api/debug/test-command', 'POST', { command });
+                
+                if (data.success) {
+                    alert(`✅ Befehl gesendet!\n\n"${command}"\n\nPrüfe die Server-Konsole für das Ergebnis.`);
+                    setTimeout(loadServerConsole, 2000);
+                } else {
+                    alert(`❌ Fehler:\n\n${data.message}\n\nStatus: ${data.status || 'Unbekannt'}`);
+                }
+            } catch (error) {
+                alert('Fehler: ' + error.message);
+            }
+        }
+        
+        // Server-Status Funktionen
+        let serverStatusInterval = null;
+
+        async function loadServerStatus() {
+            try {
+                const data = await apiCall('/api/server/status');
+                displayServerStatus(data);
+            } catch (error) {
+                console.error('Fehler beim Laden des Server-Status:', error);
+                document.getElementById('server-status-content').innerHTML = `
+                    <p style="text-align: center; color: #f44336;">Fehler beim Laden des Server-Status</p>
+                `;
+            }
+        }
+
+        function displayServerStatus(status) {
+            const container = document.getElementById('server-status-content');
+            
+            if (!status.configured) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: #666;">
+                        <p>Server noch nicht konfiguriert.</p>
+                        ${currentUser && currentUser.isAdmin ? 
+                            '<p>Gehe zum <a href="#" onclick="showSection(\'admin\')" style="color: #4CAF50;">Admin-Panel</a>, um den Exaroton-Server einzurichten.</p>' : 
+                            ''}
+                    </div>
+                `;
+                return;
+            }
+            
+            let statusClass = 'status-offline';
+            let statusIcon = '⚫';
+            let statusText = status.statusText || 'Offline';
+            
+            if (status.status === 1) {
+                statusClass = 'status-online';
+                statusIcon = '🟢';
+            } else if (status.status === 2 || status.status === 4) {
+                statusClass = 'status-starting';
+                statusIcon = '🟡';
+            } else if (status.status === 'error') {
+                statusClass = 'status-error';
+                statusIcon = '🔴';
+            }
+            
+            container.innerHTML = `
+                <div class="status-card">
+                    <div class="status-item">
+                        <div class="status-indicator ${statusClass}">
+                            ${statusIcon}
+                        </div>
+                        <strong>Status</strong>
+                        <div style="font-size: 1.2rem; margin-top: 0.5rem; color: #4CAF50;">
+                            ${escapeHtml(statusText)}
+                        </div>
+                    </div>
+                    
+                    ${status.status === 1 ? `
+                        <div class="status-item">
+                            <div class="status-indicator" style="background: linear-gradient(135deg, #2196F3, #1976D2);">
+                                👥
+                            </div>
+                            <strong>Spieler</strong>
+                            <div style="font-size: 1.2rem; margin-top: 0.5rem; color: #2196F3;">
+                                ${status.players.online} / ${status.players.max}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="status-item">
+                        <div class="status-indicator" style="background: linear-gradient(135deg, #9C27B0, #7B1FA2);">
+                            🌐
+                        </div>
+                        <strong>Server-Adresse</strong>
+                        <div style="font-size: 0.9rem; margin-top: 0.5rem; color: #9C27B0; word-break: break-all;">
+                            ${status.host ? escapeHtml(status.host) : escapeHtml(serverData.serverSettings.ip)}
+                            ${status.port && status.port !== 25565 ? ':' + status.port : ''}
+                        </div>
+                    </div>
+                    
+                    ${status.version ? `
+                        <div class="status-item">
+                            <div class="status-indicator" style="background: linear-gradient(135deg, #FF5722, #E64A19);">
+                                📦
+                            </div>
+                            <strong>Version</strong>
+                            <div style="font-size: 0.9rem; margin-top: 0.5rem; color: #FF5722;">
+                                ${escapeHtml(status.version)}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+                
+                ${status.players && status.players.list && status.players.list.length > 0 ? `
+                    <div style="margin-top: 1.5rem;">
+                        <h4 style="color: #4CAF50; text-align: center; margin-bottom: 1rem;">Online Spieler:</h4>
+                        <div class="player-list">
+                            ${status.players.list.map(player => `
+                                <div class="player-item">
+                                    <img src="https://crafatar.com/avatars/${player.uuid}?size=32&overlay" 
+                                         alt="${escapeHtml(player.name)}" 
+                                         style="width: 32px; height: 32px; border-radius: 5px;">
+                                    <strong>${escapeHtml(player.name)}</strong>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+                
+                ${currentUser && currentUser.isAdmin ? `
+                    <div class="server-controls">
+                        ${status.status === 0 ? 
+                            '<button class="minecraft-button" onclick="startServer()" style="background: #4CAF50;">🚀 Server starten</button>' : 
+                        status.status === 1 ? 
+                            `<button class="minecraft-button" onclick="stopServer()" style="background: #f44336;">🛑 Server stoppen</button>
+                             <button class="minecraft-button" onclick="restartServer()" style="background: #FF9800;">🔄 Server neustarten</button>` :
+                            '<button class="minecraft-button" disabled style="background: #ccc;">⏳ Bitte warten...</button>'
+                        }
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        async function startServer() {
+            if (!confirm('Server jetzt starten?')) return;
+            
+            try {
+                const data = await apiCall('/api/server/start', 'POST');
+                alert(data.message);
+                setTimeout(loadServerStatus, 2000);
+                setTimeout(loadServerConsole, 5000);
+            } catch (error) {
+                alert(error.message || 'Fehler beim Starten!');
+            }
+        }
+
+        async function stopServer() {
+            if (!confirm('Server wirklich stoppen?')) return;
+            
+            try {
+                const data = await apiCall('/api/server/stop', 'POST');
+                alert(data.message);
+                setTimeout(loadServerStatus, 2000);
+            } catch (error) {
+                alert(error.message || 'Fehler beim Stoppen!');
+            }
+        }
+
+        async function restartServer() {
+            if (!confirm('Server jetzt neustarten?')) return;
+            
+            try {
+                const data = await apiCall('/api/server/restart', 'POST');
+                alert(data.message);
+                setTimeout(loadServerStatus, 2000);
+            } catch (error) {
+                alert(error.message || 'Fehler beim Neustarten!');
+            }
+        }
+
+        async function testExarotonConnection() {
+            const token = document.getElementById('admin-exaroton-token').value.trim();
+            const serverId = document.getElementById('admin-exaroton-server').value.trim();
+            
+            if (!token || !serverId) {
+                alert('Bitte Token und Server-ID eingeben!');
+                return;
+            }
+            
+            // Zuerst speichern
+            await updateServerSettings();
+            
+            // Dann testen
+            const data = await apiCall('/api/server/status');
+            
+            if (data.configured && data.status !== 'error') {
+                alert(`✅ Verbindung erfolgreich!\n\nServer-Status: ${data.statusText}\nVersion: ${data.version || 'Unbekannt'}`);
+            } else {
+                alert(`❌ Verbindung fehlgeschlagen!\n\n${data.message || 'Prüfe Token und Server-ID'}`);
+            }
+        }
+
+        // Server-Status alle 30 Sekunden aktualisieren
+        function startServerStatusUpdates() {
+            loadServerStatus();
+            if (serverStatusInterval) clearInterval(serverStatusInterval);
+            serverStatusInterval = setInterval(loadServerStatus, 30000);
+        }
+        
+        // Initialisierung - ENTFERNT (jetzt in initializeApp())
+        // document.addEventListener... wurde weiter oben ersetzt
+
+        async function checkSession() {
+            try {
+                const data = await apiCall('/api/session');
+                if (data.loggedIn) {
+                    currentUser = data.user;
+                }
+            } catch (error) {
+                console.error('Session-Check fehlgeschlagen:', error);
+            }
+        }
+
+        async function loadServerData() {
+            try {
+                const data = await apiCall('/api/data');
+                serverData = data;
+            } catch (error) {
+                console.error('Fehler beim Laden der Daten:', error);
+            }
+        }
+
+        // Login
+        async function login() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            
+            if (!username || !password) {
+                alert('Bitte fülle alle Felder aus!');
+                return;
+            }
+            
+            try {
+                const data = await apiCall('/api/login', 'POST', { username, password });
+                
+                if (data.success) {
+                    currentUser = data.user;
+                    alert(`Willkommen zurück, ${data.user.username}! 🎉`);
+                    closeModal();
+                    await loadServerData();
+                    updateUI();
+                    if (socket && socket.connected) {
+                        socket.emit('authenticate');
+                    }
+                }
+            } catch (error) {
+                alert(error.message || 'Login fehlgeschlagen!');
+            }
+        }
+
+        // Registrierung
+        async function register() {
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const minecraftName = document.getElementById('reg-minecraft').value.trim();
+            const skinFile = document.getElementById('reg-skin').files[0];
+            const privacyChecked = document.getElementById('privacy-checkbox').checked;
+            
+            if (!username || !password || !minecraftName) {
+                alert('Bitte fülle alle Pflichtfelder aus!');
+                return;
+            }
+
+            if (!privacyChecked) {
+                alert('Bitte akzeptiere die Datenschutzerklärung!');
+                return;
+            }
+            
+            let skinData = null;
+            if (skinFile) {
+                skinData = await readFileAsBase64(skinFile);
+            }
+            
+            try {
+                const data = await apiCall('/api/register', 'POST', {
+                    username,
+                    password,
+                    minecraftName,
+                    skin: skinData
+                });
+                
+                if (data.success) {
+                    alert(`Account für ${username} erfolgreich erstellt! 🎉\nDu kannst dich jetzt anmelden.`);
+                    showTab('login');
+                    document.getElementById('login-username').value = username;
+                    
+                    // Felder leeren
+                    document.getElementById('reg-username').value = '';
+                    document.getElementById('reg-password').value = '';
+                    document.getElementById('reg-minecraft').value = '';
+                    document.getElementById('reg-skin').value = '';
+                    document.getElementById('privacy-checkbox').checked = false;
+                    document.getElementById('skin-preview').innerHTML = '<span>Skin-Vorschau</span>';
+                }
+            } catch (error) {
+                alert(error.message || 'Registrierung fehlgeschlagen!');
+            }
+        }
+
+        // Logout
+        async function logout() {
+            try {
+                await apiCall('/api/logout', 'POST');
+                currentUser = null;
+                await loadServerData();
+                updateUI();
+                showSection('home');
+                alert('Du wurdest abgemeldet. Bis bald! 👋');
+            } catch (error) {
+                console.error('Logout fehlgeschlagen:', error);
+            }
+        }
+
+        // UI Update - KORRIGIERT
+        function updateUI() {
+            const userDisplay = document.getElementById('user-display');
+            const loginBtn = document.getElementById('login-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const adminNav = document.getElementById('admin-nav');
+            const settingsNav = document.getElementById('settings-nav');
+            
+            if (currentUser) {
+                document.getElementById('dm-nav').style.display = 'block';
+                userDisplay.textContent = currentUser.username + (currentUser.isAdmin ? ' (Admin)' : '');
+                loginBtn.style.display = 'none';
+                logoutBtn.style.display = 'inline-block';
+                settingsNav.style.display = 'block';
+                
+                if (currentUser.isAdmin) {
+                    adminNav.style.display = 'block';
+                }
+                
+                updateClanSection();
+            } else {
+                userDisplay.textContent = 'Gast';
+                document.getElementById('dm-nav').style.display = 'none';
+                loginBtn.style.display = 'inline-block';
+                logoutBtn.style.display = 'none';
+                adminNav.style.display = 'none';
+                settingsNav.style.display = 'none';
+                
+                document.getElementById('clan-logged-out').style.display = 'block';
+                document.getElementById('clan-logged-in').style.display = 'none';
+            }
+            
+            updatePlayersGallery();
+            updateNewsSection();
+            updateRulesDisplay();
+            displayServerSettings();
+        }
+
+        function displayServerSettings() {
+            if (serverData.serverSettings) {
+                document.getElementById('server-ip').textContent = serverData.serverSettings.ip || 'klasse6d.minecraft-server.de';
+                document.getElementById('server-version').textContent = serverData.serverSettings.version || '1.20.4';
+                document.getElementById('server-mode').textContent = serverData.serverSettings.mode || 'Survival & Creative';
+            }
+        }
+
+        function updateNewsSection() {
+            const newsContainer = document.getElementById('news-container');
+            
+            if (!serverData.news || serverData.news.length === 0) {
+                newsContainer.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #666;">
+                        <p>Noch keine Neuigkeiten vorhanden.</p>
+                        <p>Der Admin kann hier wichtige Ankündigungen posten!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            newsContainer.innerHTML = serverData.news.map(news => `
+                <div class="news-item">
+                    <div class="news-date">${new Date(news.timestamp).toLocaleDateString('de-DE', { 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    })}</div>
+                    <div class="news-title">${escapeHtml(news.title)}</div>
+                    <div class="news-content">${escapeHtml(news.content)}</div>
+                </div>
+            `).join('');
+        }
+
+        function updateRulesDisplay() {
+            const rulesList = document.getElementById('rules-list');
+            const rules = serverData.serverRules || [];
+            rulesList.innerHTML = rules.map(rule => `<li><strong>${escapeHtml(rule)}</strong></li>`).join('');
+            
+            if (currentUser && currentUser.isAdmin) {
+                document.getElementById('rules-editor').value = rules.join('\n');
+            }
+        }
+
+        function updatePlayersGallery() {
+            const gallery = document.getElementById('players-gallery');
+            const users = serverData.users || [];
+            
+            if (users.length === 0) {
+                gallery.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 2rem;">
+                        <p>Noch keine Spieler registriert. Sei der Erste! 🚀</p>
+                        <button class="minecraft-button" onclick="openModal()">Jetzt registrieren</button>
+                    </div>
+                `;
+                return;
+            }
+            
+            gallery.innerHTML = users.map(user => {
+                let skinHtml = '<div style="font-size: 3rem;">🤖</div>';
+                
+                // Profilbild hat Priorität
+                if (user.profilePic) {
+                    skinHtml = `<img src="${user.profilePic}" alt="${escapeHtml(user.username)}" style="width: 100%; height: 100%; border-radius: 8px; object-fit: cover;">`;
+                } 
+                // Sonst Minecraft Skin
+                else if (user.skin) {
+                    const canvas = createMinecraftSkin(user.skin, 64);
+                    skinHtml = canvas.outerHTML;
+                }
+                
+                return `
+                    <div class="gallery-item">
+                        <div onclick="showUserProfile('${escapeHtml(user.username)}')" style="cursor: pointer;">
+                            ${skinHtml}
+                            <div class="username">${escapeHtml(user.username)}</div>
+                        </div>
+                        ${currentUser && currentUser.username !== user.username ? `
+                            <button class="add-friend-btn" onclick="event.stopPropagation(); addFriend('${escapeHtml(user.username)}')" id="friend-btn-${escapeHtml(user.username)}">
+                                👥 Freund hinzufügen
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // KORRIGIERT: Clan-Section Update mit Session-Daten
+        function updateClanSection() {
+            if (!currentUser) {
+                document.getElementById('clan-logged-out').style.display = 'block';
+                document.getElementById('clan-logged-in').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('clan-logged-out').style.display = 'none';
+            document.getElementById('clan-logged-in').style.display = 'block';
+            
+            updateClansList();
+        }
+
+        // KORRIGIERT: Clans-Liste mit korrekter Mitgliedschafts-Prüfung
+        function updateClansList() {
+            const clansList = document.getElementById('clans-list');
+            const clans = serverData.clans || [];
+            
+            if (clans.length === 0) {
+                clansList.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; background: rgba(255,255,255,0.1); border-radius: 15px;">
+                        <p>Noch keine Clans vorhanden. Erstelle den ersten! 🏰</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Aktuellen User aus serverData holen für korrekte Clan-Info
+            const currentUserData = serverData.users.find(u => u.username === currentUser.username);
+            const userClan = currentUserData ? currentUserData.clan : null;
+            
+            clansList.innerHTML = clans.map(clan => {
+                const isLeader = currentUser && currentUser.username === clan.leader;
+                const isMember = currentUser && userClan === clan.name;
+                
+                return `
+                    <div class="clan-card">
+                        <h4>🏰 ${escapeHtml(clan.name)}</h4>
+                        <p><strong>Anführer:</strong> ${escapeHtml(clan.leader)}</p>
+                        <p><strong>Mitglieder:</strong> ${clan.members.length}</p>
+                        <p><strong>Beschreibung:</strong> ${escapeHtml(clan.description)}</p>
+                        
+                        ${isMember ? 
+                            `<button class="minecraft-button" onclick="openClanChat('${escapeHtml(clan.name)}')" style="background: #4CAF50;">Chat öffnen</button>
+                             <button class="minecraft-button" onclick="leaveClan()" style="background: #f44336; margin-top: 10px;">Clan verlassen</button>` :
+                            userClan ? 
+                                '<p style="color: #FFE082;">Du bist bereits in einem Clan</p>' :
+                                `<button class="minecraft-button" onclick="requestJoinClan('${escapeHtml(clan.name)}')">Beitrittsanfrage senden</button>`
+                        }
+                        
+                        ${isLeader ? `
+                            <div class="clan-leader-controls">
+                                <p style="color: #FFE082;"><strong>👑 Anführer-Optionen:</strong></p>
+                                <div id="clan-requests-${escapeHtml(clan.name)}" style="margin-bottom: 10px;"></div>
+                                <button class="minecraft-button" onclick="loadClanRequests('${escapeHtml(clan.name)}')" style="background: #FF9800; margin-bottom: 10px;">📝 Beitrittsanfragen prüfen</button>
+                                <button class="minecraft-button" onclick="editClan('${escapeHtml(clan.name)}')" style="background: #2196F3;">Beschreibung ändern</button>
+                                <button class="minecraft-button" onclick="deleteClan('${escapeHtml(clan.name)}')" style="background: #f44336;">Clan löschen</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // KORRIGIERT: Clan erstellen
+        async function createClan() {
+            const name = document.getElementById('clan-name').value.trim();
+            const description = document.getElementById('clan-description').value.trim();
+            
+            if (!name || !description) {
+                alert('Bitte fülle alle Felder aus!');
+                return;
+            }
+            
+            try {
+                const data = await apiCall('/api/clan/create', 'POST', { name, description });
+                
+                if (data.success) {
+                    currentUser.clan = name;
+                    alert(`Clan "${name}" erfolgreich erstellt! 🏰`);
+                    hideCreateClan();
+                    await loadServerData();
+                    updateClansList();
+                }
+            } catch (error) {
+                alert(error.message || 'Clan konnte nicht erstellt werden!');
+            }
+        }
+
+        function showCreateClan() {
+            document.getElementById('create-clan-form').style.display = 'block';
+        }
+
+        function hideCreateClan() {
+            document.getElementById('create-clan-form').style.display = 'none';
+            document.getElementById('clan-name').value = '';
+            document.getElementById('clan-description').value = '';
+        }
+
+// KORRIGIERT: Beitrittsanfrage statt direktem Beitritt
+        async function requestJoinClan(clanName) {
+            try {
+                const data = await apiCall('/api/clan/join', 'POST', { clanName });
+                
+                if (data.success) {
+                    alert(`Beitrittsanfrage an "${clanName}" gesendet! 📝\nDer Clan-Anführer muss deine Anfrage erst annehmen.`);
+                    await loadServerData();
+                    updateClansList();
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Senden der Anfrage!');
+            }
+        }
+
+        async function loadClanRequests(clanName) {
+            try {
+                const data = await apiCall(`/api/clan/requests/${encodeURIComponent(clanName)}`);
+                displayClanRequests(clanName, data.requests);
+            } catch (error) {
+                alert(error.message || 'Fehler beim Laden der Anfragen!');
+            }
+        }
+
+        function displayClanRequests(clanName, requests) {
+            const container = document.getElementById(`clan-requests-${clanName}`);
+            
+            if (requests.length === 0) {
+                container.innerHTML = '<p style="color: #FFE082; font-size: 0.9rem;">Keine offenen Beitrittsanfragen</p>';
+                return;
+            }
+            
+            container.innerHTML = `
+                <div style="background: rgba(255,255,255,0.2); padding: 10px; border-radius: 10px; margin-top: 10px;">
+                    <strong style="color: #FFE082;">📝 Beitrittsanfragen (${requests.length}):</strong>
+                    ${requests.map(req => `
+                        <div style="background: rgba(255,255,255,0.1); padding: 8px; border-radius: 5px; margin-top: 8px;">
+                            <strong>${escapeHtml(req.username)}</strong>
+                            <div style="font-size: 0.8rem; opacity: 0.8; margin: 5px 0;">
+                                ${new Date(req.timestamp).toLocaleString('de-DE')}
+                            </div>
+                            <div style="display: flex; gap: 5px; margin-top: 5px;">
+                                <button class="minecraft-button" onclick="acceptClanRequest(${req.id}, '${escapeHtml(clanName)}')" style="background: #4CAF50; font-size: 0.85rem; padding: 5px 10px;">✓ Annehmen</button>
+                                <button class="minecraft-button" onclick="declineClanRequest(${req.id}, '${escapeHtml(clanName)}')" style="background: #f44336; font-size: 0.85rem; padding: 5px 10px;">✗ Ablehnen</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        async function acceptClanRequest(requestId, clanName) {
+            try {
+                await apiCall('/api/clan/accept-request', 'POST', { requestId });
+                alert('Spieler wurde in den Clan aufgenommen! ✅');
+                await loadServerData();
+                updateClansList();
+                await loadClanRequests(clanName);
+            } catch (error) {
+                alert(error.message || 'Fehler!');
+            }
+        }
+
+        async function declineClanRequest(requestId, clanName) {
+            try {
+                await apiCall('/api/clan/decline-request', 'POST', { requestId });
+                alert('Anfrage abgelehnt.');
+                await loadClanRequests(clanName);
+            } catch (error) {
+                alert(error.message || 'Fehler!');
+            }
+        }
+
+        // KORRIGIERT: Clan verlassen
+        async function leaveClan() {
+            if (!confirm('Möchtest du den Clan wirklich verlassen?')) return;
+            
+            try {
+                const data = await apiCall('/api/clan/leave', 'POST');
+                
+                if (data.success) {
+                    currentUser.clan = null;
+                    alert('Du hast den Clan verlassen.');
+                    await loadServerData();
+                    updateClansList();
+                    document.getElementById('clan-chat-section').style.display = 'none';
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Verlassen!');
+            }
+        }
+
+        function editClan(clanName) {
+            editingClan = clanName;
+            const clan = serverData.clans.find(c => c.name === clanName);
+            if (clan) {
+                document.getElementById('edit-clan-description').value = clan.description;
+                document.getElementById('editClanModal').style.display = 'block';
+            }
+        }
+
+        async function saveClanChanges() {
+            const description = document.getElementById('edit-clan-description').value.trim();
+            
+            if (!description) {
+                alert('Beschreibung darf nicht leer sein!');
+                return;
+            }
+            
+            try {
+                const data = await apiCall('/api/clan/edit', 'POST', {
+                    clanName: editingClan,
+                    description
+                });
+                
+                if (data.success) {
+                    alert('Clan-Beschreibung aktualisiert!');
+                    closeEditClanModal();
+                    await loadServerData();
+                    updateClansList();
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Speichern!');
+            }
+        }
+
+        async function deleteClan(clanName) {
+            if (!confirm(`Möchtest du den Clan "${clanName}" wirklich löschen?`)) return;
+            
+            try {
+                const data = await apiCall(`/api/clan/${encodeURIComponent(clanName)}`, 'DELETE');
+                
+                if (data.success) {
+                    currentUser.clan = null;
+                    alert('Clan wurde gelöscht.');
+                    await loadServerData();
+                    updateClansList();
+                    document.getElementById('clan-chat-section').style.display = 'none';
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Löschen!');
+            }
+        }
+
+        // KORRIGIERT: Clan-Chat öffnen
+        function openClanChat(clanName) {
+            currentClanChat = clanName;
+            document.getElementById('chat-clan-name').textContent = clanName;
+            document.getElementById('clan-chat-section').style.display = 'block';
+            document.getElementById('clan-chat').innerHTML = '<div class="loading">Lade Chat...</div>';
+            
+            if (socket && socket.connected) {
+                socket.emit('join_clan_chat', clanName);
+            }
+            
+            // Scroll zum Chat
+            setTimeout(() => {
+                document.getElementById('clan-chat-section').scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+
+        function updateChatDisplay(messages) {
+            const chatDiv = document.getElementById('clan-chat');
+            
+            if (messages.length === 0) {
+                chatDiv.innerHTML = '<p style="text-align: center; color: #666;">Noch keine Nachrichten. Schreib die erste!</p>';
+                return;
+            }
+            
+            chatDiv.innerHTML = messages.map(msg => `
+                <div class="chat-message">
+                    <strong>${escapeHtml(msg.username)}:</strong> ${escapeHtml(msg.message)}
+                    <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">
+                        ${new Date(msg.timestamp).toLocaleString('de-DE')}
+                    </div>
+                </div>
+            `).join('');
+            
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        function addMessageToChat(message) {
+            const chatDiv = document.getElementById('clan-chat');
+            
+            // Wenn noch der Placeholder da ist, entfernen
+            if (chatDiv.querySelector('p')) {
+                chatDiv.innerHTML = '';
+            }
+            
+            const messageHtml = `
+                <div class="chat-message">
+                    <strong>${escapeHtml(message.username)}:</strong> ${escapeHtml(message.message)}
+                    <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">
+                        ${new Date(message.timestamp).toLocaleString('de-DE')}
+                    </div>
+                </div>
+            `;
+            
+            chatDiv.innerHTML += messageHtml;
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chat-message');
+            const message = input.value.trim();
+            
+            if (!message || !currentClanChat) return;
+            
+            if (socket && socket.connected) {
+                socket.emit('send_message', {
+                    clanName: currentClanChat,
+                    message: message
+                });
+                
+                input.value = '';
+            } else {
+                alert('Keine Verbindung zum Server!');
+            }
+        }
+
+        // Global Chat Funktionen
+        function openGlobalChat() {
+            if (!currentUser) {
+                document.getElementById('global-chat-logged-out').style.display = 'block';
+                document.getElementById('global-chat-logged-in').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('global-chat-logged-out').style.display = 'none';
+            document.getElementById('global-chat-logged-in').style.display = 'block';
+            
+            if (socket && socket.connected) {
+                socket.emit('join_global_chat');
+            }
+        }
+        
+        function updateGlobalChatDisplay(messages) {
+            const chatDiv = document.getElementById('global-chat-messages');
+            
+            if (messages.length === 0) {
+                chatDiv.innerHTML = '<p style="text-align: center; color: #666;">Noch keine Nachrichten. Schreib die erste!</p>';
+                return;
+            }
+            
+            chatDiv.innerHTML = messages.map(msg => `
+                <div class="chat-message">
+                    <strong>${escapeHtml(msg.username)}:</strong> ${escapeHtml(msg.message)}
+                    <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">
+                        ${new Date(msg.timestamp).toLocaleString('de-DE')}
+                    </div>
+                </div>
+            `).join('');
+            
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+        
+        function addGlobalMessageToChat(message) {
+            const chatDiv = document.getElementById('global-chat-messages');
+            
+            // Wenn noch der Placeholder da ist, entfernen
+            if (chatDiv.querySelector('p')) {
+                chatDiv.innerHTML = '';
+            }
+            
+            const messageHtml = `
+                <div class="chat-message">
+                    <strong>${escapeHtml(message.username)}:</strong> ${escapeHtml(message.message)}
+                    <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">
+                        ${new Date(message.timestamp).toLocaleString('de-DE')}
+                    </div>
+                </div>
+            `;
+            
+            chatDiv.innerHTML += messageHtml;
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+        
+        function sendGlobalChatMessage() {
+            const input = document.getElementById('global-chat-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            if (socket && socket.connected) {
+                socket.emit('send_global_message', { message: message });
+                input.value = '';
+            } else {
+                alert('Keine Verbindung zum Server!');
+            }
+        }
+
+        // Fotogalerie Funktionen
+        let currentGallery = [];
+
+        async function loadGallery() {
+            try {
+                const data = await apiCall('/api/gallery');
+                currentGallery = data.gallery || [];
+                displayGallery();
+            } catch (error) {
+                console.error('Fehler beim Laden der Galerie:', error);
+                document.getElementById('gallery-grid').innerHTML = '<p style="text-align: center; color: #f44336;">Fehler beim Laden der Galerie.</p>';
+            }
+        }
+
+        function displayGallery() {
+            const container = document.getElementById('gallery-grid');
+            
+            if (currentGallery.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #666;">
+                        <p>Noch keine Fotos in der Galerie. Sei der Erste! 📸</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.className = 'photo-gallery-grid';
+            container.innerHTML = currentGallery.map(item => `
+                <div class="photo-card">
+                    <img src="${item.image}" alt="${escapeHtml(item.title)}" onclick="showPhotoModal('${item.image}', '${escapeHtml(item.title)}')">
+                    <div class="photo-info">
+                        <div class="photo-title">${escapeHtml(item.title)}</div>
+                        ${item.description ? `<div class="photo-description">${escapeHtml(item.description)}</div>` : ''}
+                        <div class="photo-meta">
+                            <div>
+                                <span class="photo-username">${escapeHtml(item.username)}</span>
+                                <br>
+                                <span>${new Date(item.timestamp).toLocaleDateString('de-DE')}</span>
+                            </div>
+                            ${(currentUser && (currentUser.username === item.username || currentUser.isAdmin)) ? 
+                                `<button class="delete-photo-btn" onclick="deletePhoto(${item.id})">🗑️ Löschen</button>` : 
+                                ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showUploadForm() {
+            document.getElementById('upload-form').style.display = 'block';
+        }
+
+        function hideUploadForm() {
+            document.getElementById('upload-form').style.display = 'none';
+            document.getElementById('gallery-upload-form').reset();
+        }
+
+        document.getElementById('gallery-upload-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('gallery-title').value.trim();
+            const description = document.getElementById('gallery-description').value.trim();
+            const imageFile = document.getElementById('gallery-image').files[0];
+            
+            if (!title || !imageFile) {
+                alert('Bitte Titel und Bild auswählen!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('description', description);
+            formData.append('image', imageFile);
+            
+            try {
+                const response = await fetch('/api/gallery', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Foto erfolgreich hochgeladen! 📸');
+                    hideUploadForm();
+                    await loadGallery();
+                } else {
+                    alert(data.message || 'Fehler beim Hochladen!');
+                }
+            } catch (error) {
+                console.error('Upload-Fehler:', error);
+                alert('Fehler beim Hochladen!');
+            }
+        });
+
+        async function deletePhoto(id) {
+            if (!confirm('Möchtest du dieses Foto wirklich löschen?')) return;
+            
+            try {
+                await apiCall(`/api/gallery/${id}`, 'DELETE');
+                alert('Foto gelöscht! 🗑️');
+                await loadGallery();
+            } catch (error) {
+                alert(error.message || 'Fehler beim Löschen!');
+            }
+        }
+
+        function showPhotoModal(imageSrc, title) {
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.display = 'block';
+            modal.innerHTML = `
+                <div class="modal-content" style="max-width: 90%; max-height: 90vh;">
+                    <span class="close" onclick="this.parentElement.parentElement.remove()">&times;</span>
+                    <h3>${escapeHtml(title)}</h3>
+                    <img src="${imageSrc}" style="width: 100%; height: auto; border-radius: 10px; margin-top: 1rem;">
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            modal.onclick = function(e) {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            };
+        }
+
+        // Freunde & DM System
+        let currentChatFriend = null;
+        let userFriends = [];
+        let dmUpdateInterval = null;
+
+        async function addFriend(username) {
+            try {
+                await apiCall('/api/friends/request', 'POST', { targetUsername: username });
+                alert(`Freundschaftsanfrage an ${username} gesendet! 👥`);
+                
+                const btn = document.getElementById(`friend-btn-${username}`);
+                if (btn) {
+                    btn.textContent = '⏳ Anfrage gesendet';
+                    btn.disabled = true;
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Senden der Anfrage!');
+            }
+        }
+
+        async function loadFriendRequests() {
+            try {
+                const data = await apiCall('/api/friends/requests');
+                displayFriendRequests(data.incoming);
+            } catch (error) {
+                console.error('Fehler beim Laden der Anfragen:', error);
+            }
+        }
+
+        function displayFriendRequests(requests) {
+            const container = document.getElementById('friend-requests');
+            
+            if (requests.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            container.innerHTML = `
+                <div style="margin-bottom: 1rem;">
+                    <strong style="color: #FF9800;">🔔 Anfragen (${requests.length})</strong>
+                </div>
+            ` + requests.map(req => `
+                <div class="friend-request">
+                    <strong>${escapeHtml(req.from)}</strong>
+                    <div style="margin-top: 5px; display: flex; gap: 5px;">
+                        <button class="add-friend-btn" onclick="acceptFriendRequest(${req.id})" style="font-size: 0.75rem; padding: 3px 8px;">✓ Annehmen</button>
+                        <button class="remove-friend-btn" onclick="declineFriendRequest(${req.id})" style="font-size: 0.75rem; padding: 3px 8px;">✗ Ablehnen</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function acceptFriendRequest(requestId) {
+            try {
+                await apiCall('/api/friends/accept', 'POST', { requestId });
+                alert('Freundschaft akzeptiert! 🎉');
+                await loadFriendRequests();
+                await loadFriendsList();
+                await updatePlayersGallery();
+            } catch (error) {
+                alert(error.message || 'Fehler!');
+            }
+        }
+
+        async function declineFriendRequest(requestId) {
+            try {
+                await apiCall('/api/friends/decline', 'POST', { requestId });
+                await loadFriendRequests();
+            } catch (error) {
+                alert(error.message || 'Fehler!');
+            }
+        }
+
+        async function loadFriendsList() {
+            try {
+                const data = await apiCall('/api/friends');
+                userFriends = data.friends;
+                displayFriendsList(data.friends);
+                updateFriendButtons();
+            } catch (error) {
+                console.error('Fehler beim Laden der Freunde:', error);
+            }
+        }
+
+        function displayFriendsList(friends) {
+            const container = document.getElementById('friends-list');
+            
+            if (friends.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #999; padding: 2rem;">Noch keine Freunde. Füge Spieler über den "Spieler"-Tab hinzu!</p>';
+                return;
+            }
+            
+            container.innerHTML = friends.map(friendUsername => {
+                const friend = serverData.users.find(u => u.username === friendUsername);
+                if (!friend) return '';
+                
+                let avatarHtml = '<div style="font-size: 2rem;">🤖</div>';
+                if (friend.profilePic) {
+                    avatarHtml = `<img src="${friend.profilePic}" alt="${escapeHtml(friend.username)}">`;
+                } else if (friend.skin) {
+                    const canvas = createMinecraftSkin(friend.skin, 40);
+                    avatarHtml = canvas.outerHTML;
+                }
+                
+                return `
+                    <div class="friend-item ${currentChatFriend === friendUsername ? 'active' : ''}" onclick="openChat('${escapeHtml(friendUsername)}')">
+                        <div class="friend-avatar">${avatarHtml}</div>
+                        <div style="flex: 1;">
+                            <strong>${escapeHtml(friendUsername)}</strong>
+                        </div>
+                        <button class="remove-friend-btn" onclick="event.stopPropagation(); removeFriend('${escapeHtml(friendUsername)}')">✗</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function removeFriend(username) {
+            if (!confirm(`Freundschaft mit ${username} beenden?`)) return;
+            
+            try {
+                await apiCall(`/api/friends/${encodeURIComponent(username)}`, 'DELETE');
+                alert('Freundschaft beendet.');
+                await loadFriendsList();
+                await updatePlayersGallery();
+                
+                if (currentChatFriend === username) {
+                    closeDMChat();
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler!');
+            }
+        }
+
+        function updateFriendButtons() {
+            userFriends.forEach(friendUsername => {
+                const btn = document.getElementById(`friend-btn-${friendUsername}`);
+                if (btn) {
+                    btn.textContent = '✓ Befreundet';
+                    btn.disabled = true;
+                    btn.style.background = '#ccc';
+                }
+            });
+        }
+
+        async function openChat(friendUsername) {
+            currentChatFriend = friendUsername;
+            
+            document.getElementById('dm-placeholder').style.display = 'none';
+            document.getElementById('dm-chat-area').style.display = 'flex';
+            document.getElementById('dm-current-friend').textContent = friendUsername;
+            
+            displayFriendsList(userFriends);
+            
+            await loadMessages(friendUsername);
+            await markMessagesAsRead(friendUsername);
+            
+            // Auto-refresh messages
+            if (dmUpdateInterval) clearInterval(dmUpdateInterval);
+            dmUpdateInterval = setInterval(() => {
+                if (currentChatFriend === friendUsername) {
+                    loadMessages(friendUsername, true);
+                }
+            }, 3000);
+        }
+
+        function closeDMChat() {
+            currentChatFriend = null;
+            document.getElementById('dm-placeholder').style.display = 'flex';
+            document.getElementById('dm-chat-area').style.display = 'none';
+            
+            if (dmUpdateInterval) {
+                clearInterval(dmUpdateInterval);
+                dmUpdateInterval = null;
+            }
+        }
+
+        async function loadMessages(friendUsername, silent = false) {
+            try {
+                const data = await apiCall(`/api/messages/${encodeURIComponent(friendUsername)}`);
+                displayMessages(data.messages, silent);
+            } catch (error) {
+                if (!silent) {
+                    console.error('Fehler beim Laden der Nachrichten:', error);
+                }
+            }
+        }
+
+        function displayMessages(messages, silent = false) {
+            const container = document.getElementById('dm-messages');
+            const wasAtBottom = container.scrollHeight - container.scrollTop === container.clientHeight;
+            
+            if (messages.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #999;">Noch keine Nachrichten. Schreib die erste! 💬</p>';
+                return;
+            }
+            
+            container.innerHTML = messages.map(msg => {
+                const isSent = msg.from === currentUser.username;
+                return `
+                    <div class="dm-message ${isSent ? 'sent' : 'received'}">
+                        <div>${escapeHtml(msg.message)}</div>
+                        <div class="dm-timestamp">${new Date(msg.timestamp).toLocaleString('de-DE', { 
+                            hour: '2-digit', 
+                            minute: '2-digit',
+                            day: '2-digit',
+                            month: '2-digit'
+                        })}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            if (!silent || wasAtBottom) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        async function sendDirectMessage() {
+            if (!currentChatFriend) return;
+            
+            const input = document.getElementById('dm-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            try {
+                await apiCall('/api/messages/send', 'POST', {
+                    to: currentChatFriend,
+                    message: message
+                });
+                
+                input.value = '';
+                await loadMessages(currentChatFriend);
+            } catch (error) {
+                alert(error.message || 'Fehler beim Senden!');
+            }
+        }
+
+        async function markMessagesAsRead(from) {
+            try {
+                await apiCall('/api/messages/mark-read', 'POST', { from });
+                await updateUnreadBadge();
+            } catch (error) {
+                console.error('Fehler beim Markieren:', error);
+            }
+        }
+
+        async function updateUnreadBadge() {
+            try {
+                const data = await apiCall('/api/messages/unread');
+                const badge = document.getElementById('unread-badge');
+                
+                if (data.unreadCount > 0) {
+                    badge.textContent = data.unreadCount;
+                    badge.style.display = 'inline';
+                } else {
+                    badge.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Fehler beim Laden ungelesener Nachrichten:', error);
+            }
+        }
+
+        function openDirectMessages() {
+            loadFriendRequests();
+            loadFriendsList();
+            updateUnreadBadge();
+            
+            // Unread-Badge regelmäßig aktualisieren
+            setInterval(updateUnreadBadge, 10000);
+        }
+        
+        function openPhotoGallery() {
+            if (!currentUser) {
+                document.getElementById('gallery-logged-out').style.display = 'block';
+                document.getElementById('gallery-logged-in').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('gallery-logged-out').style.display = 'none';
+            document.getElementById('gallery-logged-in').style.display = 'block';
+            loadGallery();
+        }
+
+        // Kontaktformular
+        async function submitContactForm() {
+            const name = document.getElementById('contact-name').value.trim();
+            const minecraftName = document.getElementById('contact-minecraft-name').value.trim();
+            const subject = document.getElementById('contact-subject').value.trim();
+            const message = document.getElementById('contact-message').value.trim();
+            
+            if (!name || !subject || !message) {
+                alert('Bitte fülle alle Pflichtfelder aus!');
+                return;
+            }
+            
+            try {
+                const data = await apiCall('/api/contact', 'POST', {
+                    name,
+                    minecraftName,
+                    subject,
+                    message
+                });
+                
+                if (data.success) {
+                    alert('Nachricht wurde gesendet! 📨');
+                    document.getElementById('contact-name').value = '';
+                    document.getElementById('contact-minecraft-name').value = '';
+                    document.getElementById('contact-subject').value = '';
+                    document.getElementById('contact-message').value = '';
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Senden!');
+            }
+        }
+
+        // Settings/Profil
+        async function saveProfileSettings() {
+            const description = document.getElementById('profile-description').value.trim();
+            const favoriteBlock = document.getElementById('favorite-block').value;
+            
+            try {
+                const data = await apiCall('/api/profile/update', 'POST', {
+                    description,
+                    favoriteBlock
+                });
+                
+                if (data.success) {
+                    alert('Profil aktualisiert! ✅');
+                    await loadServerData();
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Speichern!');
+            }
+        }
+
+        async function updateProfilePicture(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const base64 = await readFileAsBase64(file);
+            
+            try {
+                const data = await apiCall('/api/profile/update', 'POST', {
+                    profilePic: base64
+                });
+                
+                if (data.success) {
+                    alert('Profilbild aktualisiert! 📸');
+                    currentUser.profilePic = base64;
+                    await loadServerData();
+                    loadSettingsPage();
+                }
+            } catch (error) {
+                alert(error.message || 'Fehler beim Hochladen!');
+            }
+        }
+
+        async function deleteAccount() {
+            if (!confirm('⚠️ WARNUNG: Möchtest du deinen Account wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden!')) {
+                return;
+            }
+            
+            if (!confirm('Bist du dir wirklich sicher? Alle deine Daten werden unwiderruflich gelöscht!')) {
+                return;
+            }
+            
+            try {
+                await apiCall('/api/account', 'DELETE');
+                alert('Dein Account wurde gelöscht. 👋');
+                currentUser = null;
+                await loadServerData();
+                updateUI();
+                showSection('home');
+            } catch (error) {
+                alert(error.message || 'Fehler beim Löschen!');
+            }
+        }
+
+        function loadSettingsPage() {
+            if (!currentUser) return;
+            
+            document.getElementById('settings-username').textContent = currentUser.username;
+            document.getElementById('settings-minecraft').textContent = `Minecraft: ${currentUser.minecraftName}`;
+            
+            const avatarDiv = document.getElementById('settings-avatar');
+            if (currentUser.profilePic) {
+                avatarDiv.innerHTML = `<img src="${currentUser.profilePic}" alt="Profilbild">`;
+            } else if (currentUser.skin) {
+                const canvas = createMinecraftSkin(currentUser.skin, 120);
+                avatarDiv.innerHTML = '';
+                avatarDiv.appendChild(canvas);
+            } else {
+                avatarDiv.innerHTML = '<span style="font-size: 3rem;">👤</span>';
+            }
+            
+            const user = serverData.users.find(u => u.username === currentUser.username);
+            if (user) {
+                document.getElementById('profile-description').value = user.description || '';
+                document.getElementById('favorite-block').value = user.favoriteBlock || '';
+            }
+        }
+
+        // User-Profil anzeigen
+        async function showUserProfile(username) {
+            const user = serverData.users.find(u => u.username === username);
+            if (!user) return;
+            
+            const profileContent = document.getElementById('profile-content');
+            
+            let avatarHtml = '<span style="font-size: 4rem;">👤</span>';
+            if (user.profilePic) {
+                avatarHtml = `<img src="${user.profilePic}" alt="Profilbild">`;
+            } else if (user.skin) {
+                const canvas = createMinecraftSkin(user.skin, 120);
+                avatarHtml = canvas.outerHTML;
+            }
+            
+            profileContent.innerHTML = `
+                <div class="user-profile-card">
+                    <div class="profile-avatar">${avatarHtml}</div>
+                    <h2>${escapeHtml(user.username)}</h2>
+                    <p>Minecraft: ${escapeHtml(user.minecraftName)}</p>
+                    ${user.clan ? `<p>Clan: ${escapeHtml(user.clan)}</p>` : ''}
+                    ${user.favoriteBlock ? `<p>Lieblings-Block: ${escapeHtml(user.favoriteBlock)}</p>` : ''}
+                </div>
+                
+                ${user.description ? `
+                    <div class="info-card" style="margin-top: 1rem;">
+                        <h4>Über ${escapeHtml(user.username)}</h4>
+                        <p>${escapeHtml(user.description)}</p>
+                    </div>
+                ` : ''}
+                
+                <div class="info-card" style="margin-top: 1rem;">
+                    <h4>Mitglied seit</h4>
+                    <p>${new Date(user.joinDate).toLocaleDateString('de-DE', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                </div>
+            `;
+            
+            document.getElementById('userProfileModal').style.display = 'block';
+        }
+
+        // Admin-Funktionen
+        async function loadAdminData() {
+            if (!currentUser || !currentUser.isAdmin) return;
+            
+            try {
+                const messagesData = await apiCall('/api/admin/messages');
+                displayAdminMessages(messagesData.messages);
+                
+                document.getElementById('user-count').textContent = serverData.users.length;
+                displayUsersList();
+                loadIPLog();
+                loadServerConsole();
+                
+                if (serverData.serverSettings) {
+                    document.getElementById('admin-ip').value = serverData.serverSettings.ip || 'klasse6d.minecraft-server.de';
+                    document.getElementById('admin-version').value = serverData.serverSettings.version || '1.20.4';
+                    document.getElementById('admin-mode').value = serverData.serverSettings.mode || 'Survival & Creative';
+                    document.getElementById('admin-exaroton-token').value = serverData.serverSettings.exarotonToken || '';
+                    document.getElementById('admin-exaroton-server').value = serverData.serverSettings.exarotonServerId || '';
+                }
+            } catch (error) {
+                console.error('Fehler beim Laden der Admin-Daten:', error);
+            }
+        }
+
+        function displayAdminMessages(messages) {
+            const container = document.getElementById('admin-messages');
+            
+            if (!messages || messages.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: rgba(255,255,255,0.7);">Keine Nachrichten vorhanden.</p>';
+                return;
+            }
+            
+            container.innerHTML = messages.map((msg, index) => `
+                <div class="message-item">
+                    <strong>${escapeHtml(msg.name)}</strong>
+                    ${msg.minecraftName ? `<span style="color: #FFE082;"> (${escapeHtml(msg.minecraftName)})</span>` : ''}
+                    <div style="font-size: 0.9rem; margin-top: 5px; opacity: 0.8;">
+                        ${new Date(msg.timestamp).toLocaleString('de-DE')}
+                    </div>
+                    <div style="font-weight: bold; margin: 10px 0;">
+                        ${escapeHtml(msg.subject)}
+                    </div>
+                    <div>${escapeHtml(msg.message)}</div>
+                    <button class="minecraft-button" onclick="deleteMessage(${index})" style="margin-top: 10px; background: #f44336;">
+                        Löschen
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function displayUsersList() {
+            const container = document.getElementById('users-list');
+            
+            if (!serverData.users || serverData.users.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: rgba(255,255,255,0.7);">Keine Benutzer registriert.</p>';
+                return;
+            }
+            
+            container.innerHTML = serverData.users.map(user => `
+                <div style="padding: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; margin-bottom: 5px;">
+                    <strong>${escapeHtml(user.username)}</strong> - ${escapeHtml(user.minecraftName)}
+                    ${user.clan ? `<br><span style="font-size: 0.9rem; opacity: 0.8;">Clan: ${escapeHtml(user.clan)}</span>` : ''}
+                </div>
+            `).join('');
+        }
+
+        async function deleteMessage(index) {
+            try {
+                await apiCall(`/api/admin/messages/${index}`, 'DELETE');
+                await loadAdminData();
+            } catch (error) {
+                alert('Fehler beim Löschen!');
+            }
+        }
+
+        async function clearMessages() {
+            if (!confirm('Alle Nachrichten löschen?')) return;
+            
+            try {
+                const messages = (await apiCall('/api/admin/messages')).messages;
+                for (let i = messages.length - 1; i >= 0; i--) {
+                    await apiCall(`/api/admin/messages/${i}`, 'DELETE');
+                }
+                await loadAdminData();
+                alert('Alle Nachrichten gelöscht!');
+            } catch (error) {
+                alert('Fehler beim Löschen!');
+            }
+        }
+
+        async function postNews() {
+            const title = document.getElementById('news-title').value.trim();
+            const content = document.getElementById('news-content').value.trim();
+            
+            if (!title || !content) {
+                alert('Bitte fülle alle Felder aus!');
+                return;
+            }
+            
+            try {
+                await apiCall('/api/admin/news', 'POST', { title, content });
+                alert('Neuigkeit gepostet! 📰');
+                document.getElementById('news-title').value = '';
+                document.getElementById('news-content').value = '';
+                await loadServerData();
+                updateNewsSection();
+            } catch (error) {
+                alert('Fehler beim Posten!');
+            }
+        }
+
+        async function clearAllNews() {
+            if (!confirm('Alle News löschen?')) return;
+            
+            try {
+                await apiCall('/api/admin/news', 'DELETE');
+                alert('Alle News gelöscht!');
+                await loadServerData();
+                updateNewsSection();
+            } catch (error) {
+                alert('Fehler beim Löschen!');
+            }
+        }
+
+        async function updateRules() {
+            const rulesText = document.getElementById('rules-editor').value;
+            const rules = rulesText.split('\n').filter(r => r.trim());
+            
+            try {
+                await apiCall('/api/admin/rules', 'POST', { rules });
+                alert('Regeln aktualisiert! 📜');
+                await loadServerData();
+                updateRulesDisplay();
+            } catch (error) {
+                alert('Fehler beim Speichern!');
+            }
+        }
+
+        async function updateServerSettings() {
+            const ip = document.getElementById('admin-ip').value.trim();
+            const version = document.getElementById('admin-version').value.trim();
+            const mode = document.getElementById('admin-mode').value;
+            const exarotonToken = document.getElementById('admin-exaroton-token').value.trim();
+            const exarotonServerId = document.getElementById('admin-exaroton-server').value.trim();
+            
+            try {
+                await apiCall('/api/admin/settings', 'POST', { 
+                    ip, 
+                    version, 
+                    mode,
+                    exarotonToken,
+                    exarotonServerId
+                });
+                alert('Server-Einstellungen gespeichert! 🌐');
+                await loadServerData();
+                displayServerSettings();
+                loadServerStatus();
+            } catch (error) {
+                alert('Fehler beim Speichern!');
+            }
+        }
+
+        // Hilfsfunktionen
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            
+            if (sectionId === 'settings' && currentUser) {
+                loadSettingsPage();
+            }
+            
+            if (sectionId === 'admin' && currentUser && currentUser.isAdmin) {
+                loadAdminData();
+                startConsoleAutoRefresh();
+            } else {
+                stopConsoleAutoRefresh();
+            }
+            
+            if (sectionId === 'global-chat') {
+                openGlobalChat();
+            }
+            
+            if (sectionId === 'photo-gallery') {
+                openPhotoGallery();
+            }
+
+            if (sectionId === 'direct-messages') {
+                openDirectMessages();
+            }
+        }
+
+        function openModal() {
+            document.getElementById('authModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('authModal').style.display = 'none';
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+        }
+
+        function acceptPrivacyBanner() {
+            localStorage.setItem('privacy-accepted', 'true');
+            document.getElementById('privacy-banner').style.display = 'none';
+        }
+        
+        function showPrivacyFromBanner(e) {
+            e.preventDefault();
+            showPrivacyPolicy(e);
+        }
+        
+        function showPrivacyPolicy(e) {
+            e.preventDefault();
+            document.getElementById('privacyModal').style.display = 'block';
+        }
+
+        function closePrivacyModal() {
+            document.getElementById('privacyModal').style.display = 'none';
+        }
+
+        function openPrivacyPolicy(e) {
+            e.preventDefault();
+            document.getElementById('privacyModal').style.display = 'block';
+        }
+
+        function closeEditClanModal() {
+            document.getElementById('editClanModal').style.display = 'none';
+        }
+
+        function closeUserProfileModal() {
+            document.getElementById('userProfileModal').style.display = 'none';
+        }
+
+        // KORRIGIERT: Minecraft Skin Canvas erstellen mit Fehlerbehandlung
+        function createMinecraftSkin(base64Data, size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            
+            if (!base64Data) {
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(0, 0, size, size);
+                return canvas;
+            }
+            
+            const img = new Image();
+            img.onload = function() {
+                ctx.imageSmoothingEnabled = false;
+                // Kopf-Teil des Skins (8x8 Pixel vom Skin bei Position 8,8)
+                ctx.drawImage(img, 8, 8, 8, 8, 0, 0, size, size);
+            };
+            img.onerror = function() {
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(0, 0, size, size);
+            };
+            img.src = base64Data;
+            
+            return canvas;
+        }
+
+        // Skin-Vorschau bei Upload
+        document.getElementById('reg-skin').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const base64 = await readFileAsBase64(file);
+            const canvas = createMinecraftSkin(base64, 100);
+            
+            const preview = document.getElementById('skin-preview');
+            preview.innerHTML = '';
+            preview.appendChild(canvas);
+        });
+
+        // File zu Base64
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // HTML escapen
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Floating Blocks Animation
+        function createFloatingBlocks() {
+            const container = document.querySelector('.floating-blocks');
+            for (let i = 0; i < 10; i++) {
+                const block = document.createElement('div');
+                block.className = 'block';
+                block.style.left = Math.random() * 100 + '%';
+                block.style.animationDelay = Math.random() * 15 + 's';
+                block.style.animationDuration = (15 + Math.random() * 10) + 's';
+                container.appendChild(block);
+            }
+        }
+
+        // Modal bei Klick außerhalb schließen
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
